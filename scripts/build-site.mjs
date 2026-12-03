@@ -89,6 +89,9 @@ for (const file of ['page-1.png', 'page-6.png']) {
   await cp(join(root, 'salon-backoffice-optin', 'assets', file), join(optinDir, 'assets', file));
 }
 
+// Publish the Ichilab campaign pages and referenced production assets only.
+await cp(join(root, 'ichilab'), join(dist, 'ichilab'), { recursive: true, force: true });
+
 const maintenanceDir = join(dist, 'ailp-management');
 await mkdir(maintenanceDir, { recursive: true });
 
