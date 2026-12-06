@@ -2182,7 +2182,7 @@ renderWithDetailMenu();
 async function onboardingApi(action,payload={}){
  const auth=currentAuth();const session=await auth.supabase.auth.getSession()
  const response=await fetch('/.netlify/functions/ailp-onboarding',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,payload,access_token:session.data.session?.access_token})})
- const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'登録に失敗しました。');return result
+ const result=await response.json();if(result.error==='VPS APIが未設定です。')return onboardingDirect(action,payload);if(!response.ok||!result.ok)throw new Error(result.error||'登録に失敗しました。');return result
 }
 function onboardingCapture(){document.querySelectorAll('[data-onboard]').forEach(el=>{if(el.type!=='file')onboardingState.values[el.dataset.onboard]=el.value})}
 function onboardingField(key,label,type='text',placeholder=''){return `<label>${label}<input data-onboard="${key}" type="${type}" value="${escapeHtml(onboardingState.values[key]||'')}" placeholder="${escapeHtml(placeholder)}" ${onboardingState.busy?'disabled':''}></label>`}
@@ -2223,4 +2223,20 @@ async function openClientSetup(){
  const result=await currentAuth().supabase.from('lp_analytics_settings').select('*').eq('lp_project_id',row.lp_project_id).maybeSingle()
  if(result.data)onboardingState.values={property_id:result.data.ga4_property_id||'',measurement_id:result.data.ga4_measurement_id||'',gtm_id:result.data.gtm_container_id||''}
  go('client-onboarding');try{onboardingState.serviceEmail=(await onboardingApi('info')).service_email;renderWithDetailMenu()}catch(e){notice(e.message)}
+}
+
+async function onboardingDirect(action,p){
+ const auth=currentAuth();if(!auth.isAdmin)throw new Error('管理者のみ利用できます。');const db=auth.supabase;
+ const checked=async q=>{const r=await q;if(r.error)throw r.error;return r.data}
+ if(action==='info')return {ok:true,service_email:'ailp-management-ga4@ailp-system.iam.gserviceaccount.com'}
+ if(action==='settings'){
+  if(p.property_id&&!/^\d+$/.test(p.property_id))throw new Error('Property IDは数字です。');if(p.measurement_id&&!/^G-[A-Z0-9]+$/.test(p.measurement_id))throw new Error('測定IDを確認してください。');if(p.gtm_id&&!/^GTM-[A-Z0-9]+$/.test(p.gtm_id))throw new Error('Container IDを確認してください。')
+  const lp=await checked(db.from('lp_projects').select('folder_path').eq('id',p.lp_id).single());const mappings=defaultEventMappings();for(const key of Object.keys(mappings))mappings[key]=[key.startsWith('scroll_')?'ailp_'+key:key==='cta'?'ailp_cta_click':key==='line'?'ailp_line_click':'ailp_reservation_click'];
+  await checked(db.from('lp_analytics_settings').upsert({lp_project_id:p.lp_id,ga4_property_id:p.property_id||null,ga4_measurement_id:p.measurement_id||null,gtm_container_id:p.gtm_id||null,ga4_page_path:`/${lp.folder_path}/`,is_active:Boolean(p.property_id),event_mappings:mappings},{onConflict:'lp_project_id'}));return {ok:true}
+ }
+ if(action!=='create')throw new Error('不明な操作です。')
+ if(p.source==='zip'){const validator=await import('./upload-check.js');validator.checkZip(p.zip)}
+ const client=await checked(db.from('clients').insert({name:p.name.trim(),slug:p.slug,notes:JSON.stringify({contact:p.contact||'',email:p.email||''})}).select('id').single());let lp;
+ try{const folder=p.slug+'/lp1';lp=await checked(db.from('lp_projects').insert({client_id:client.id,name:p.name+' LP1',slug:'lp1',folder_path:folder,public_url:'https://dec-site.netlify.app/'+folder+'/',ga4_page_path:'/'+folder+'/',status:'active',lp_number:1,is_primary:true,creation_method:p.source==='zip'?'import':'template'}).select('id').single());const job=await checked(db.from('lp_jobs').insert({lp_project_id:lp.id,job_type:'apply_to_draft',payload:{onboarding:true,source:p.source,upload_input:{source:p.source,zip:p.zip||'',name:p.name}},status:'queued'}).select('*').single());return {ok:true,lp_project_id:lp.id,client_id:client.id,job}}
+ catch(error){if(lp)await db.from('lp_projects').delete().eq('id',lp.id);await db.from('clients').delete().eq('id',client.id);throw error}
 }

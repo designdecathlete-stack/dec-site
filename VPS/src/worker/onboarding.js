@@ -8,7 +8,7 @@ export async function runOnboarding({config,supabase,job}){
  const step=async(name,summary,status='running')=>writeJobStep(supabase,job.id,name,{summary,status})
  const checked=async q=>{const r=await q;if(r.error)throw r.error;return r.data}
  await step('upload_check','ZIP・LPファイルを検査中')
- const input=JSON.parse(await readFile(join(config.workspaceRoot,'onboarding',job.id+'.json'),'utf8'))
+ const input=job.payload.upload_input || JSON.parse(await readFile(join(config.workspaceRoot,'onboarding',job.id+'.json'),'utf8'))
  const lp=await checked(supabase.from('lp_projects').select('folder_path').eq('id',job.lp_project_id).single())
  if(!/^[a-z][a-z0-9-]+\/lp1$/.test(lp.folder_path))throw new Error('Invalid onboarding folder')
  const workspace=await ensureLpWorkspace(config.workspaceRoot,job.lp_project_id)
