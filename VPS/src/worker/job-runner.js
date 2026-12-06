@@ -1,3 +1,4 @@
+import { runOnboarding } from './onboarding.js'
 import { setTimeout as wait } from 'node:timers/promises'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -937,6 +938,7 @@ function draftMarkdown({ job, context, analysis }) {
 }
 
 export async function runJob({ config, supabase, job }) {
+  if(job.payload?.onboarding===true && job.job_type==='apply_to_draft')return runOnboarding({config,supabase,job})
   if (!job.lp_project_id) {
     throw new Error(`Job ${job.id} is missing lp_project_id`)
   }

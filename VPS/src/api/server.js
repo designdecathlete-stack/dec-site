@@ -1,3 +1,4 @@
+import { onboardingRequest } from './onboarding.js'
 import http from 'node:http'
 import { loadConfig, env } from '../config.js'
 import { createSupabase } from '../worker/supabase.js'
@@ -33,7 +34,8 @@ function sendJson(res, statusCode, body, origin = '') {
 
 async function readJson(req) {
   const chunks = []
-  for await (const chunk of req) chunks.push(chunk)
+  let size=0
+  for await (const chunk of req) {size+=chunk.length;if(size>5*1024*1024)throw new Error('アップロード上限を超えています。');chunks.push(chunk)}
   if (!chunks.length) return {}
   const raw = Buffer.concat(chunks).toString('utf8')
   return raw ? JSON.parse(raw) : {}
@@ -169,6 +171,10 @@ async function pollQueueOnce() {
 async function handlePost(pathname, req, res, origin) {
   requireApiToken(req)
   const body = await readJson(req)
+  if(pathname === '/api/onboarding'){
+    const result=await onboardingRequest({body,supabase,config})
+    return sendJson(res,200,{ok:true,...result},origin)
+  }
 
   if (pathname === '/api/jobs/propose') {
     const job = await createJob({

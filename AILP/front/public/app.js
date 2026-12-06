@@ -1,3 +1,4 @@
+const onboardingState={busy:false,message:'',error:'',step:1,lpId:'',serviceEmail:'',values:{}}
 const AILP_UI_BUILD_STAMP='2026-09-27T11:25:00Z'
 const lps = [
   { name:'eyebee 岡山黒石店｜まつげパーマ', client:'株式会社eyebee', score:86, state:'公開中', phase:'改善・検証', owner:'山田', update:'今日 10:15', cv:'4.8%' },
@@ -1379,7 +1380,7 @@ function renderWithDetailMenu(){
   crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}`;
   document.querySelectorAll('[data-page]').forEach(link=>link.classList.toggle('active',link.dataset.page===page));
   document.querySelectorAll('[data-detail-page]').forEach(link=>link.classList.toggle('active',link.dataset.detailPage===page));
-  const adminPages=['dashboard','lps','ga4-admin','api-logs','alerts','production','hq','settings'];
+  const adminPages=['client-onboarding','dashboard','lps','ga4-admin','api-logs','alerts','production','hq','settings'];
   document.querySelector('.nav').classList.toggle('page-mode-hidden',!adminPages.includes(page));
   document.querySelector('.detail-nav').classList.toggle('page-mode-hidden',adminPages.includes(page));
   document.querySelector('.lp-select').classList.toggle('page-mode-hidden',adminPages.includes(page));
@@ -1608,7 +1609,7 @@ function enhancedList(){
     const latest=[...client.rows].sort((a,b)=>String(b.latest_sync_finished_at||b.live_published_at||'').localeCompare(String(a.latest_sync_finished_at||a.live_published_at||'')))[0]
     return {id:client.id,name:client.name,lpCount:client.rows.length,average:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length):0,live:client.rows.filter(row=>row.publish_status==='live').length,configured:client.rows.filter(row=>row.ga4_connection_status==='configured').length,update:latest?.latest_sync_finished_at||latest?.live_published_at||latest?.latest_analysis_created_at||null}
   }).sort((a,b)=>a.name.localeCompare(b.name,'ja'))
-  return `<div class="heading-row"><div><div class="eyebrow">ADMIN / CLIENT MANAGEMENT</div><h1>クライアント一覧</h1><p class="page-sub">クライアントごとの LP 運用状況を確認し、個別画面を開きます。</p></div><button class="primary" data-action="lp-add-copy">＋ LP追加</button></div>${dashboardState.error?`<div class="ga4-empty">${escapeHtml(dashboardState.error)}</div>`:''}<div class="toolbar"><button class="filter-btn active">すべて ${clients.length}</button><button class="filter-btn">要確認 ${clients.filter(client=>client.live===0).length}</button><button class="filter-btn">稼働中 ${clients.filter(client=>client.live>0).length}</button></div><section class="panel table-panel">${dashboardState.loading&&!clients.length?`<div class="ga4-empty">クライアント一覧を読み込み中です。</div>`:''}${!clients.length&&!dashboardState.loading?`<div class="ga4-empty">対象クライアントがありません。</div>`:`<table><thead><tr><th>クライアント名</th><th>運用LP数</th><th>平均健全度</th><th>公開中LP</th><th>GA4設定済み</th><th>最終更新</th><th></th></tr></thead><tbody>${clients.map(client=>`<tr class="row-link"><td><button class="client-open client-name" data-action="open-client" data-client-id="${client.id}">${escapeHtml(client.name)}<span>個別クライアント画面を開く →</span></button></td><td><b>${client.lpCount} 件</b></td><td><span class="score ${scoreClass(client.average)}">${client.average}</span></td><td>${client.live} 件</td><td>${client.configured} 件</td><td>${escapeHtml(formatDisplayDate(client.update))}</td><td>›</td></tr>`).join('')}</tbody></table>`}<div class="pagination"><span>${clients.length} クライアントを表示</span></div></section>`
+  return `<div class="heading-row"><div><div class="eyebrow">ADMIN / CLIENT MANAGEMENT</div><h1>クライアント一覧</h1><p class="page-sub">クライアントごとの LP 運用状況を確認し、個別画面を開きます。</p></div><button class="primary" data-action="client-add">＋ クライアント追加</button></div>${dashboardState.error?`<div class="ga4-empty">${escapeHtml(dashboardState.error)}</div>`:''}<div class="toolbar"><button class="filter-btn active">すべて ${clients.length}</button><button class="filter-btn">要確認 ${clients.filter(client=>client.live===0).length}</button><button class="filter-btn">稼働中 ${clients.filter(client=>client.live>0).length}</button></div><section class="panel table-panel">${dashboardState.loading&&!clients.length?`<div class="ga4-empty">クライアント一覧を読み込み中です。</div>`:''}${!clients.length&&!dashboardState.loading?`<div class="ga4-empty">対象クライアントがありません。</div>`:`<table><thead><tr><th>クライアント名</th><th>運用LP数</th><th>平均健全度</th><th>公開中LP</th><th>GA4設定済み</th><th>最終更新</th><th></th></tr></thead><tbody>${clients.map(client=>`<tr class="row-link"><td><button class="client-open client-name" data-action="open-client" data-client-id="${client.id}">${escapeHtml(client.name)}<span>個別クライアント画面を開く →</span></button></td><td><b>${client.lpCount} 件</b></td><td><span class="score ${scoreClass(client.average)}">${client.average}</span></td><td>${client.live} 件</td><td>${client.configured} 件</td><td>${escapeHtml(formatDisplayDate(client.update))}</td><td>›</td></tr>`).join('')}</tbody></table>`}<div class="pagination"><span>${clients.length} クライアントを表示</span></div></section>`
 }
 function enhancedClientHome(){
   const rows=getSelectedClientRows()
@@ -1625,7 +1626,7 @@ function enhancedLpVariants(){
   const creationStatus=lpCreationStatusSummary(creationJob)
   const creating=hasActiveLpCreationJob()
   const creationPanel=creationJob?`<section class="panel section-card"><div class="version-history-heading"><div><span>LP CREATE STATUS</span><h2>LP作成ステータス</h2></div><small>${creating?'自動更新中':'最終更新 '+escapeHtml(formatDisplayDate(creationJob.updated_at||creationJob.finished_at||creationJob.created_at))}</small></div><div class="ga4-field-list"><span>状態 <b>${statusBadge(creationStatus.label,creationStatus.tone)}</b></span><span>詳細 <b>${activeDetailText(creationStatus.detail,creating)}</b></span><span>job <b>${escapeHtml(creationJob.id.slice(0,8))}</b></span><span>作成 <b>${escapeHtml(formatDisplayDate(creationJob.created_at))}</b></span></div>${creationJob.status==='failed'?`<div class="ga4-empty">失敗理由：${escapeHtml(creationJob.error_message||'不明')}</div>`:''}${jobProgressHtml(creationJob)}</section>`:''
-  return `<div class="client-page-label">個別クライアント画面 / ${escapeHtml(clientName)}</div><div class="heading-row"><div><div class="eyebrow">LP VARIATIONS</div><h1>LP一覧</h1><p class="page-sub">クライアント配下のLPを一覧し、公開状態と直近30日成果を確認します。mainLPは既存URLを維持し、追加LPは client/lp2 形式で作成します。</p></div><div class="ga4-actions"><span class="tag">${rows.length} LP</span><button class="secondary" data-action="lp-add-template" ${creating?'disabled':''}>${creating?'LP作成中':'テンプレートからLP追加'}</button><button class="primary" data-action="lp-add-copy" ${creating?'disabled':''}>${creating?'LP作成中':'既存LPをコピーして追加'}</button></div></div>${creationPanel}<section class="panel table-panel">${rows.length?`<table><thead><tr><th>LP名 / 内容</th><th>公開状態</th><th>Sessions</th><th>CV</th><th>CVR</th><th>最終同期</th><th></th></tr></thead><tbody>${rows.map(item=>{const publish=publishState(item);const isPrimary=item.is_primary===true||Number(item.lp_number||0)===1||String(item.folder_path||'').endsWith('/lp1');return `<tr><td><div class="lp-name">${escapeHtml(item.lp_name)}</div><div class="lp-description">${escapeHtml(lpDescription(item))}</div><div class="client">${escapeHtml(item.folder_path)}</div></td><td><div class="ga4-field-list compact">${statusBadge(publish.label,publish.tone)}<span>${escapeHtml(publish.detail)}</span></div></td><td>${formatCount(item.sessions_30d)}</td><td>${formatCount(item.conversions_30d)}</td><td>${item.conversion_rate_30d===null?'--':`${Number(item.conversion_rate_30d).toFixed(2)}%`}</td><td>${escapeHtml(formatDisplayDate(item.latest_sync_finished_at))}</td><td><div class="ga4-actions stack"><button class="secondary" data-action="detail" data-lp-id="${item.lp_project_id}">詳細</button>${isPrimary?'':`<button class="secondary danger" data-action="lp-archive" data-lp-id="${item.lp_project_id}">削除</button>`}</div></td></tr>`}).join('')}</tbody></table>`:`<div class="ga4-empty">対象 LP がありません。</div>`}</section>`
+  return `<div class="client-page-label">個別クライアント画面 / ${escapeHtml(clientName)}</div><div class="heading-row"><div><div class="eyebrow">LP VARIATIONS</div><h1>LP一覧</h1><p class="page-sub">クライアント配下のLPを一覧し、公開状態と直近30日成果を確認します。mainLPは既存URLを維持し、追加LPは client/lp2 形式で作成します。</p></div><div class="ga4-actions"><button class="secondary" data-action="client-setup">GA4・GTM設定案内</button><span class="tag">${rows.length} LP</span><button class="secondary" data-action="lp-add-template" ${creating?'disabled':''}>${creating?'LP作成中':'テンプレートからLP追加'}</button><button class="primary" data-action="lp-add-copy" ${creating?'disabled':''}>${creating?'LP作成中':'既存LPをコピーして追加'}</button></div></div>${creationPanel}<section class="panel table-panel">${rows.length?`<table><thead><tr><th>LP名 / 内容</th><th>公開状態</th><th>Sessions</th><th>CV</th><th>CVR</th><th>最終同期</th><th></th></tr></thead><tbody>${rows.map(item=>{const publish=publishState(item);const isPrimary=item.is_primary===true||Number(item.lp_number||0)===1||String(item.folder_path||'').endsWith('/lp1');return `<tr><td><div class="lp-name">${escapeHtml(item.lp_name)}</div><div class="lp-description">${escapeHtml(lpDescription(item))}</div><div class="client">${escapeHtml(item.folder_path)}</div></td><td><div class="ga4-field-list compact">${statusBadge(publish.label,publish.tone)}<span>${escapeHtml(publish.detail)}</span></div></td><td>${formatCount(item.sessions_30d)}</td><td>${formatCount(item.conversions_30d)}</td><td>${item.conversion_rate_30d===null?'--':`${Number(item.conversion_rate_30d).toFixed(2)}%`}</td><td>${escapeHtml(formatDisplayDate(item.latest_sync_finished_at))}</td><td><div class="ga4-actions stack"><button class="secondary" data-action="detail" data-lp-id="${item.lp_project_id}">詳細</button>${isPrimary?'':`<button class="secondary danger" data-action="lp-archive" data-lp-id="${item.lp_project_id}">削除</button>`}</div></td></tr>`}).join('')}</tbody></table>`:`<div class="ga4-empty">対象 LP がありません。</div>`}</section>`
 }
 function enhancedDetailContext(active){
   const row=detailState.overview||getSelectedDashboardRow()
@@ -2040,6 +2041,8 @@ function enhancedButtons(){
       else if(action==='analyze-run'){ runLpAnalysis() }
       else if(action==='vps-propose'){ requestCodexProposal() }
       else if(action==='vps-apply-draft'){ enqueueLpJob('apply_to_draft',{push:true,html_executor:'codex'}) }
+      else if(action==='client-add'){onboardingState.step=1;onboardingState.values={};onboardingState.message='';onboardingState.error='';go('client-onboarding')}
+      else if(action==='client-setup'){openClientSetup()}
       else if(action==='lp-add-copy'){ createLpVariant('copy_current_lp') }
       else if(action==='lp-add-template'){ createLpVariant('template') }
       else if(action==='lp-archive'){ archiveLpVariant(button.dataset.lpId) }
@@ -2102,7 +2105,7 @@ function enhancedButtons(){
 }
 function enhancedRenderWithDetailMenu(){
   const auth=currentAuth()
-  const views={dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':customerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts,hq,settings}
+  const views={'client-onboarding':clientOnboarding,dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':customerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts,hq,settings}
   page=location.hash.replace('#','')||'lps'
   if((page==='ga4-admin'||page==='api-logs'||page==='user-settings')&&!auth.isAdmin){
     page='dashboard'
@@ -2118,7 +2121,7 @@ function enhancedRenderWithDetailMenu(){
   crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}`
   document.querySelectorAll('[data-page]').forEach(link=>link.classList.toggle('active',link.dataset.page===page))
   document.querySelectorAll('[data-detail-page]').forEach(link=>link.classList.toggle('active',link.dataset.detailPage===page))
-  const adminPages=['dashboard','lps','ga4-admin','api-logs','user-settings','alerts','production','hq','settings']
+  const adminPages=['client-onboarding','dashboard','lps','ga4-admin','api-logs','user-settings','alerts','production','hq','settings']
   document.querySelector('.nav').classList.toggle('page-mode-hidden',!adminPages.includes(page))
   document.querySelector('.detail-nav').classList.toggle('page-mode-hidden',adminPages.includes(page))
   document.querySelector('.lp-select').classList.toggle('page-mode-hidden',adminPages.includes(page))
@@ -2131,6 +2134,7 @@ function enhancedRenderWithDetailMenu(){
   if(userSettingsLink) userSettingsLink.style.display=auth.isAdmin&&viewerRole!=='client'?'':'none'
   enhancedSyncLpPicker()
   enhancedButtons()
+  document.querySelectorAll('[data-onboarding-action]').forEach(b=>b.onclick=()=>onboardingAction(b.dataset.onboardingAction))
   bindProductionActions()
   syncDetailAutoRefresh()
 }
@@ -2174,3 +2178,49 @@ window.addEventListener('hashchange',()=>{stopDetailAutoRefresh();renderWithDeta
 renderWithDetailMenu();
 
 
+
+async function onboardingApi(action,payload={}){
+ const auth=currentAuth();const session=await auth.supabase.auth.getSession()
+ const response=await fetch('/.netlify/functions/ailp-onboarding',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,payload,access_token:session.data.session?.access_token})})
+ const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'登録に失敗しました。');return result
+}
+function onboardingCapture(){document.querySelectorAll('[data-onboard]').forEach(el=>{if(el.type!=='file')onboardingState.values[el.dataset.onboard]=el.value})}
+function onboardingField(key,label,type='text',placeholder=''){return `<label>${label}<input data-onboard="${key}" type="${type}" value="${escapeHtml(onboardingState.values[key]||'')}" placeholder="${escapeHtml(placeholder)}" ${onboardingState.busy?'disabled':''}></label>`}
+function clientOnboarding(){
+ if(!currentAuth().isAdmin)return '<div class="panel ga4-empty">管理者のみ利用できます。</div>'
+ const s=onboardingState
+ const nav=`<p>① クライアント情報 → ② LP追加 → ③ GA4 → ④ GTM</p>`
+ let body=''
+ if(s.step===1)body=`<h2>① クライアント情報</h2>${onboardingField('name','クライアント名（必須）')}${onboardingField('slug','URL名（必須・英小文字、数字、ハイフン）','text','例：new-salon')}<small>公開先は /URL名/lp1/ です。登録後は変更できません。</small>${onboardingField('contact','担当者（任意）')}${onboardingField('email','メールアドレス（任意）','email')}<button class="primary" data-onboarding-action="next" ${s.busy?'disabled':''}>次へ：LP追加</button>`
+ if(s.step===2)body=`<h2>② 最初のLPを追加</h2><label>作成方法<select data-onboard="source"><option value="zip" ${s.values.source!=='sample'?'selected':''}>既存LPのZIPをアップロード</option><option value="sample" ${s.values.source==='sample'?'selected':''}>シンプルなサンプルから作成</option></select></label><p>HTML・CSS・JS・画像をまとめたZIPを選択してください。ZIPは3MB以下、展開後30MB・500ファイル以内です。</p><pre>index.html\ncss/style.css\njs/main.js\nimages/photo.webp</pre><p>index.htmlを含むフォルダをZIPに圧縮します。リンクは相対パスにしてください。PHPなどサーバーで動くプログラムには対応しません。</p><input type="file" data-onboard="zip" accept=".zip,application/zip" ${s.busy?'disabled':''}><p>サーバーで形式・パス・参照ファイルを検査します。問題があれば不足ファイル名と修正箇所を表示します。</p><p>サンプルは編集用のひな型です。公開前にサービス内容・料金・予約先を設定してください。</p><button class="secondary" data-onboarding-action="back" ${s.busy?'disabled':''}>戻る</button> <button class="primary" data-onboarding-action="create" ${s.busy?'disabled':''}>${s.busy?'検査・登録中…':'登録してプレビューを作成'}</button>`
+ if(s.step===3)body=`<h2>③ GA4の設定</h2><ol><li><a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analyticsを開く</a>（<a href="https://support.google.com/analytics/answer/9305788?hl=ja" target="_blank" rel="noopener">権限設定の公式手順</a>）。既存プロパティを使用するか、管理画面からプロパティとウェブデータストリームを作成します。</li><li>「管理 → プロパティの詳細」から数字のProperty IDを確認します。</li><li>「管理 → データストリーム → 対象のウェブストリーム」からG-で始まる測定IDを確認します。</li><li>「管理 → プロパティのアクセス管理 → ＋ → ユーザーを追加」で下のサービスアカウントを「閲覧者」として追加します。人への招待とは別の設定です。</li></ol><label>システムのサービスアカウント<input readonly value="${escapeHtml(s.serviceEmail||'メール未取得：管理者に接続用メールの設定を依頼してください。')}"></label>${s.serviceEmail?'<button class="secondary" data-onboarding-action="copy">メールをコピー</button>':''}${onboardingField('property_id','Property ID（数字）','text','123456789')}${onboardingField('measurement_id','測定ID（G-から始まる）','text','G-XXXXXXXXXX')}<p>Property IDはデータ取得用、測定IDはタグの送信先です。同じプロパティの値を入力してください。</p><button class="primary" data-onboarding-action="ga4-save" ${s.busy?'disabled':''}>保存して接続テスト</button> <button class="secondary" data-onboarding-action="skip-ga4">あとで設定してGTMへ</button>`
+ if(s.step===4)body=`<h2>④ GTMでクリック・スクロールを計測</h2><ol><li><a href="https://tagmanager.google.com/" target="_blank" rel="noopener">GTMを開く</a>（<a href="https://support.google.com/tagmanager/answer/7679218?hl=ja" target="_blank" rel="noopener">スクロール設定の公式手順</a>）。クライアントのコンテナに担当者のGoogleアカウントを招待します。公開まで行う担当者には公開権限が必要です。サービスアカウントの招待は不要です。</li><li>GTM-で始まるContainer IDを下に保存します。GTM画面の設置コード2つをLPのhead内とbody開始直後に設置します。IDの保存だけでは設置されません。</li><li>「変数 → 設定」でPage Path・Click URL・Click Text・Scroll Depth Thresholdを有効にします。</li><li>Googleタグを作成し、測定IDを入力して全ページで発火させます。既存タグがあれば二重に作成しません。</li><li>以下のGA4イベントタグとトリガーを作成します。測定IDにはClick URLではなくG-から始まるIDを入力します。</li></ol><table><thead><tr><th>イベント名</th><th>トリガー</th><th>条件・パラメータ</th></tr></thead><tbody><tr><td>ailp_line_click</td><td>クリック：リンクのみ</td><td>Click URLが正規表現 ^https?://(line\\.me|lin\\.ee)(/|$) に一致</td></tr><tr><td>ailp_reservation_click</td><td>クリック：リンクのみ</td><td>Click URLに実際の予約先のドメイン・パスを指定</td></tr>${[25,50,75,90].map(n=>`<tr><td>ailp_scroll_${n}</td><td>スクロール距離：縦 ${n}%</td><td>scroll_percent = ${n}</td></tr>`).join('')}</tbody></table><p>すべてのトリガーでPage Pathを対象LPのパスに限定します。スクロールは「一部のページ」でPage Path条件を指定します。各パーセントのタグには該当する閾値のトリガーだけを割り当ててください。</p><p>共通パラメータ：page_path = {{Page Path}}。クリックには click_url = {{Click URL}}、click_text = {{Click Text}} を追加します。CTA全体も数える場合だけ ailp_cta_click を追加し、LINE・予約との合計で二重計上しないようにします。</p><ol start="6"><li>「プレビュー」で対象LPを開き、各クリック・深度で正しいタグが1回発火するか確認します。</li><li>GA4のDebugViewで受信を確認し、GTMの「公開」を実行します。</li><li>実データの集計反映後に管理画面のGA4データを更新します。予約クリックは予約完了とは別の指標です。</li></ol>${onboardingField('gtm_id','Container ID','text','GTM-XXXXXXX')}<p>ID保存と実際のタグ設置・発火確認は別です。設定後はLP詳細のプレビューで確認してください。</p><button class="primary" data-onboarding-action="gtm-save" ${s.busy?'disabled':''}>IDを保存</button> <button class="secondary" data-onboarding-action="finish">LP詳細・作成状況を開く</button> <button class="secondary" data-onboarding-action="ga4">GA4設定へ戻る</button>`
+ return `<div class="back" onclick="go('lps')">‹ クライアント一覧</div><h1>クライアント追加・設定</h1>${nav}<section class="panel section-card"><div class="ga4-field-list">${body}</div>${s.message?`<p role="status">${escapeHtml(s.message)}${s.busy?loadingDots():''}</p>`:''}${s.error?`<div class="ga4-empty" role="alert" style="white-space:pre-wrap">${escapeHtml(s.error)}</div>`:''}</section>`
+}
+async function onboardingAction(action){
+ const s=onboardingState;if(s.busy)return;onboardingCapture();s.error=''
+ try{
+  if(action==='next'){if(!s.values.name||! /^[a-z][a-z0-9-]{1,49}$/.test(s.values.slug||''))throw new Error('クライアント名とURL名を入力してください。URL名は英小文字で始め、2〜50文字です。');s.step=2}
+  if(action==='back')s.step=1
+  if(action==='create'){
+   const source=s.values.source||'zip';let zip=''
+   if(source==='zip'){const file=document.querySelector('[data-onboard="zip"]').files[0];if(!file||!file.name.toLowerCase().endsWith('.zip'))throw new Error('ZIPファイルを選択してください。');if(file.size>3*1024*1024)throw new Error('ZIPは3MB以下に圧縮してください。');zip=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}
+   s.busy=true;s.message='ZIP検査・クライアント登録中です…';renderWithDetailMenu()
+   const result=await onboardingApi('create',{...s.values,source,zip});s.lpId=result.lp_project_id;s.step=3;s.message='登録済み。プレビューを作成中です。GA4・GTMの設定を進められます。';await loadDashboardData(true);const selectedRow=dashboardState.rows.find(r=>r.lp_project_id===s.lpId);if(selectedRow)setSelectedFromRow(selectedRow);const info=await onboardingApi('info');s.serviceEmail=info.service_email
+  }
+  if(action==='copy'){await navigator.clipboard.writeText(s.serviceEmail);notice('コピーしました。')}
+  if(action==='ga4-save'||action==='gtm-save'){
+   s.busy=true;s.message='設定を保存中…';renderWithDetailMenu();await onboardingApi('settings',{lp_id:s.lpId,...s.values})
+   if(action==='ga4-save'){if(!s.values.property_id)throw new Error('接続テストにはProperty IDが必要です。');const today=new Date(),from=new Date();from.setDate(today.getDate()-6);const test=await currentAuth().supabase.functions.invoke('ga4-sync',{body:{lp_project_id:s.lpId,date_from:formatIsoDate(from),date_to:formatIsoDate(today)}});if(test.error)throw test.error;const sync=test.data?.jobs?.[0];if(!sync||sync.status!=='succeeded')throw new Error(sync?.error_message||'GA4接続を確認できませんでした。Property IDと閲覧者権限を確認してください。');s.message='GA4接続・データ取得に成功しました。続いてGTMを設定してください。';s.step=4}else s.message='Container IDを保存しました。LPへのコード設置・プレビューでの発火確認・公開も行ってください。'
+  }
+  if(action==='skip-ga4')s.step=4
+  if(action==='ga4')s.step=3
+  if(action==='finish'){go('execution');return}
+ }catch(error){s.error=error.message||'処理に失敗しました。'}finally{s.busy=false;renderWithDetailMenu()}
+}
+async function openClientSetup(){
+ const row=getSelectedDashboardRow();onboardingState.lpId=row.lp_project_id;onboardingState.step=3;onboardingState.values={};
+ const result=await currentAuth().supabase.from('lp_analytics_settings').select('*').eq('lp_project_id',row.lp_project_id).maybeSingle()
+ if(result.data)onboardingState.values={property_id:result.data.ga4_property_id||'',measurement_id:result.data.ga4_measurement_id||'',gtm_id:result.data.gtm_container_id||''}
+ go('client-onboarding');try{onboardingState.serviceEmail=(await onboardingApi('info')).service_email;renderWithDetailMenu()}catch(e){notice(e.message)}
+}
