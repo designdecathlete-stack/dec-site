@@ -1,0 +1,1 @@
+document.getElementById('test-button').addEventListener('click',()=>{document.getElementById('test-result').textContent='成功！ JavaScriptも正しく読み込まれています。';});
