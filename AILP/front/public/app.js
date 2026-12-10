@@ -2204,6 +2204,8 @@ async function onboardingAction(action){
   if(action==='next'){if(!s.values.name||! /^[a-z][a-z0-9-]{1,49}$/.test(s.values.slug||''))throw new Error('クライアント名とURL名を入力してください。URL名は英小文字で始め、2〜50文字です。');s.step=2}
   if(action==='back')s.step=1
   if(action==='create'){
+   if(s.zipChecking)throw new Error('ZIPを検査中です。検査が終わるまでお待ちください。')
+   if((s.values.source||'zip')==='zip'&&!s.zipFile)throw new Error('検査OKのZIPファイルを選択してください。')
    const source=s.values.source||'zip';let zip=''
    if(source==='zip'){const file=s.zipFile||document.querySelector('[data-onboard="zip"]').files[0];if(!file||!file.name.toLowerCase().endsWith('.zip'))throw new Error('ZIPファイルを選択してください。');if(file.size>3*1024*1024)throw new Error('ZIPは3MB以下に圧縮してください。');zip=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}
    s.busy=true;s.message='ZIP検査・クライアント登録中です…';renderWithDetailMenu()
@@ -2246,7 +2248,26 @@ function bindOnboardingDropzone(){
  const zone=document.querySelector('[data-zip-dropzone]');if(!zone)return
  const input=zone.querySelector('input[type="file"]'),feedback=document.querySelector('[data-zip-feedback]')
  const report=(text,error=false)=>{onboardingState.zipMessage=text;onboardingState.zipError=error;feedback.textContent=text;feedback.style.color=error?'#b42318':'#245b3b'}
- const select=files=>{if(onboardingState.busy)return;onboardingState.zipFile=null;input.value='';if(files.length!==1){report('ZIPファイルを1つだけ選択してください。',true);return}const file=files[0];if(!/\.zip$/i.test(file.name)){report('ZIP形式のファイルを選択してください。',true);return}if(file.size>3*1024*1024){report('ZIPは3MB以下に圧縮してください。',true);return}onboardingState.zipFile=file;report(file.name+'（'+(file.size/1024/1024).toFixed(2)+' MB）\n選択済み。登録時に内容を検査します。')}
+ const select=async files=>{
+  if(onboardingState.busy)return
+  const ticket=(onboardingState.zipCheckTicket||0)+1;onboardingState.zipCheckTicket=ticket
+  onboardingState.zipFile=null;onboardingState.zipChecking=false;input.value=''
+  if(files.length!==1){report('ZIPファイルを1つだけ選択してください。',true);return}
+  const file=files[0]
+  if(!/\.zip$/i.test(file.name)){report('ZIP形式のファイルを選択してください。',true);return}
+  if(file.size>3*1024*1024){report('ZIPは3MB以下に圧縮してください。',true);return}
+  const label=file.name+'（'+Math.max(1,Math.round(file.size/1024))+' KB）'
+  onboardingState.zipChecking=true;report(label+'\n検査中… index.html・参照ファイル・パスを確認しています。')
+  try{
+   const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('ZIPを読み取れませんでした。'));reader.readAsDataURL(file)})
+   const validator=await import('./upload-check.js')
+   const files=validator.checkZip(base64)
+   if(onboardingState.zipCheckTicket!==ticket)return
+   onboardingState.zipFile=file;report(label+'\n検査OK：'+Object.keys(files).length+'ファイル。index.htmlと参照ファイルを確認しました。登録できます。')
+  }catch(error){if(onboardingState.zipCheckTicket===ticket)report(label+'\n検査エラー：'+(error.message||'ZIPを確認してください。'),true)}
+  finally{if(onboardingState.zipCheckTicket===ticket)onboardingState.zipChecking=false}
+ }
+
  zone.onclick=e=>{if(!onboardingState.busy&&e.target!==input)input.click()}
  zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!onboardingState.busy)input.click()}}
  input.onchange=()=>select(Array.from(input.files))
