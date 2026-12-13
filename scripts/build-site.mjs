@@ -12,6 +12,7 @@ const dist = outputArgIndex >= 0 && process.argv[outputArgIndex + 1]
 const legacyPublicDirs = [
   'ailp-previews',
   'woo-recruit-lp',
+  'woo-datsumo-recruit-lp',
   'biyoshitsu-owner-hokago-lp',
   'chacha',
   'chacha-shinkoiwa',

@@ -1,0 +1,2892 @@
+<!DOCTYPE html>
+
+<html lang="ja"><head><style>
+
+/* ============================================================
+   くつろぎサロン woo様 求人LP用CSS
+   ------------------------------------------------------------
+   2026年6月10日 Phase 2移植版
+
+   【貼り付け先】
+   WordPress管理画面 > 外観 > カスタマイザー > 追加CSS
+
+   【内容】
+   1. Google Fonts の @import (見出し: Shippori Mincho / 本文: Zen Maru Gothic)
+   2. CSS変数 (variables.css の内容)
+   3. メインスタイル (style.css の内容)
+
+   【注意】
+   - クラス名はすべて `.woo-lp-` プレフィックス済み (Cocoonテーマと衝突しない)
+   - @import は必ずファイル先頭 (他のCSSルールより前) に置くこと
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Shippori+Mincho:wght@500;600&display=swap');
+
+/* ============================================================
+   ▼ ▼ ▼   variables.css (CSS変数の集約)   ▼ ▼ ▼
+   ============================================================ */
+/* ============================================================
+   くつろぎサロン woo様｜求人LP 共通CSS変数
+   ------------------------------------------------------------
+   抽出元: https://cute-sunflower-01aa32.netlify.app/ (既存LP)
+   命名規則: --woo- プレフィックス（Cocoonテーマとの衝突回避）
+   使い方  : 各セクションのCSSから var(--woo-xxx) で参照する
+   ============================================================ */
+
+/* Google Fonts の読み込み
+   Cocoonの場合は <head> に直接 <link> を入れるか、
+   テーマカスタマイザー > アクセス解析・認証 > 全ページ共通 で
+   下記タグを追加する：
+
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet">
+*/
+
+:root {
+  /* ----------------------------------------------------------
+     カラー（ブランド軸）
+     - メイン   : ゴールド（CTA・差し色）
+     - 見出し   : こげ茶（h2・強調）
+     - ベース   : 白＋淡いアイボリー〜ベージュの階調
+     ---------------------------------------------------------- */
+
+  /* メインカラー（ゴールド系） */
+  --woo-color-primary:       #cdac4e;  /* メインゴールド（CTAボタン・差し色） */
+  --woo-color-primary-soft:  #ecdca8;  /* 薄ゴールド（背景の強調・帯） */
+
+  /* 見出し・深色（こげ茶系） */
+  --woo-color-heading:       #58390a;  /* 見出し（h2など）こげ茶 */
+  --woo-color-deep:          #58390a;  /* 深めのブラウン（強調） */
+
+  /* テキスト */
+  --woo-color-text:          #5a4a30;  /* 本文テキスト（やや茶系） */
+  --woo-color-text-soft:     #8a7a5e;  /* 補足テキスト（薄め） */
+  --woo-color-text-inverse:  #ffffff;  /* 反転テキスト（CTAボタン上など） */
+
+  /* 背景 */
+  --woo-color-bg:            #ffffff;  /* ベース背景：白 */
+  --woo-color-surface:       #ffffff;  /* カード等の面 */
+  --woo-color-bg-soft:       #faf6ea;  /* 淡いアイボリー（FV周辺） */
+  --woo-color-bg-beige:      #f3ebe2;  /* ベージュ（お悩み・流れ・1日のスケジュール） */
+  --woo-color-bg-cream:      #faf3ec;  /* クリーム（強調ボックス） */
+
+  /* 罫線・区切り */
+  --woo-color-line:          #ece3cf;  /* 罫線（薄ベージュ） */
+
+  /* FV用グラデーション素材色（必要時のみ使用） */
+  --woo-color-fv-light:      #fffaf0;  /* グラデ：明るい側 */
+  --woo-color-fv-mid:        #f5ecd2;  /* グラデ：中間 */
+  --woo-color-fv-deep:       #efe3c4;  /* グラデ：深い側 */
+
+  /* CTAボタンの影（ゴールドの透過） */
+  --woo-shadow-cta:          0 8px 24px rgba(205, 172, 78, 0.34);
+  --woo-shadow-cta-hover:    0 12px 30px rgba(205, 172, 78, 0.44);
+
+  /* ----------------------------------------------------------
+     LINE公式カラー（CTAボタンLINE化パッケージ用・追加）
+     ---------------------------------------------------------- */
+  --line-green:              #06C755;
+  --line-green-hover:        #05B04A;
+  --line-shadow-cta:         0 10px 24px rgba(6, 199, 85, 0.34);
+  --line-shadow-cta-hover:   0 14px 30px rgba(6, 199, 85, 0.44);
+
+  /* ----------------------------------------------------------
+     タイポグラフィ
+     - 見出し: Shippori Mincho（明朝体）weight 500 / 600
+     - 本文  : Zen Maru Gothic（丸ゴシック）weight 400 / 500 / 700
+     ---------------------------------------------------------- */
+  --woo-font-display:        'Shippori Mincho', 'Yu Mincho', '游明朝', serif;
+  --woo-font-body:           'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif;
+
+  /* フォントサイズ（基本） */
+  --woo-font-size-base:      16px;
+  --woo-font-size-h2:        1.65rem;   /* セクション見出し */
+  --woo-line-height-body:    1.9;
+  --woo-line-height-heading: 1.6;
+
+  /* ----------------------------------------------------------
+     レイアウト
+     ---------------------------------------------------------- */
+  --woo-max-width:           720px;   /* LP本文の最大幅（スマホ閲覧前提） */
+  --woo-space-section:       88px;    /* セクション間の余白（PC） */
+  --woo-space-section-sp:    64px;    /* セクション間の余白（スマホ） */
+  --woo-radius:              18px;    /* カード・ボタンの角丸（基本） */
+  --woo-radius-pill:         999px;   /* CTAボタンなど完全な丸 */
+
+  /* ブレイクポイント（参考。@media では直接数値を使う） */
+  --woo-bp-sp:               768px;
+}
+
+/* ============================================================
+   レスポンシブの基本上書き（スマホ）
+   ============================================================ */
+@media (max-width: 768px) {
+  :root {
+    --woo-space-section: var(--woo-space-section-sp);
+    --woo-font-size-h2:  1.4rem;
+  }
+}
+
+/* ============================================================
+   ▼ ▼ ▼   style.css (メインスタイル)   ▼ ▼ ▼
+   ============================================================ */
+
+/* ============================================================
+   くつろぎサロン woo様｜求人LP メインスタイル
+   ------------------------------------------------------------
+   構成:
+     1. CSS変数の読み込み (variables.css)
+     2. リセット & ベース
+     3. 共通ユーティリティ (sr-only など)
+     4. CTAボタン (共通)
+     5. セクション1: FV (画像のみ・スッキリ路線)
+     6. 追従CTA (スクロールでフェードイン)
+     7. レスポンシブ調整
+   ============================================================ */
+
+
+/* ============================================================
+   2. リセット & ベース
+   ============================================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--woo-font-body);
+  font-size: var(--woo-font-size-base);
+  line-height: var(--woo-line-height-body);
+  color: var(--woo-color-text);
+  background: var(--woo-color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+/* ============================================================
+   3. 共通ユーティリティ
+   ============================================================ */
+
+/* 画面に表示しないがスクリーンリーダー・SEOには認識される (h1のSEO用) */
+.woo-lp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.woo-lp__wrap {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ============================================================
+   4. CTAボタン (追従CTA + 他セクションで使い回す)
+   ============================================================ */
+.woo-lp-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--woo-font-body);
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* メインCTA: ゴールドのpill型 */
+.woo-lp-cta-btn--primary {
+  background: var(--woo-color-primary);
+  color: var(--woo-color-text-inverse);
+  font-size: 0.9rem;
+  padding: 14px 18px;
+  border-radius: var(--woo-radius);
+  box-shadow: var(--woo-shadow-cta);
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+}
+
+/* ボタン内テキスト (長文を中央寄せで自然に折り返す) */
+.woo-lp-cta-btn__text {
+  text-align: center;
+  flex: 1;
+}
+
+.woo-lp-cta-btn--primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--woo-shadow-cta-hover);
+}
+
+.woo-lp-cta-btn--primary:active {
+  transform: translateY(0);
+}
+
+/* 横幅いっぱい (追従CTAのスマホ表示用) */
+.woo-lp-cta-btn--full {
+  width: 100%;
+}
+
+/* CTAボタン内のLINEアイコン (吹き出し型) */
+.woo-lp-cta-btn__icon {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4v3l4-3h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z'/></svg>") center/contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4v3l4-3h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z'/></svg>") center/contain no-repeat;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   CTAボタン LINE化パッケージ (Luire案件からの横展開)
+   - .woo-lp-cta-line          : 追従CTA / 最終CTA 共通のベース
+   - .woo-lp-cta-line--sticky   : 追従CTA (画面下端)
+   - .woo-lp-cta-line--final    : 最終CTA (セクション10)
+   - .woo-lp-cta-line__notes    : 補足リスト
+   - woo様ブランドカラー(--woo-color-primary)は変更していない
+   ============================================================ */
+.woo-lp-cta-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 20px;
+  min-height: 60px;
+  background: var(--line-green);
+  color: #ffffff;
+  font-family: var(--woo-font-body);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  border-radius: var(--woo-radius-pill);
+  box-shadow: var(--line-shadow-cta);
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  cursor: pointer;
+}
+.woo-lp-cta-line:hover {
+  background: var(--line-green-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--line-shadow-cta-hover);
+  color: #ffffff;
+}
+.woo-lp-cta-line:active {
+  transform: translateY(0);
+}
+.woo-lp-cta-line__icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.woo-lp-cta-line__text {
+  flex: 1;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.woo-lp-cta-line--final {
+  width: auto;
+  padding: 18px 22px;
+  min-width: 280px;
+  max-width: 100%;
+  min-height: 76px;
+}
+.woo-lp-cta-line__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+.woo-lp-cta-line__main {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.woo-lp-cta-line__sub {
+  font-size: 0.78rem;
+  font-weight: 500;
+  opacity: 0.94;
+  letter-spacing: 0.01em;
+}
+.woo-lp-cta-line--final .woo-lp-cta-line__icon {
+  width: 54px;
+  height: 54px;
+}
+.woo-lp-cta-line--sticky {
+  padding: 12px 16px;
+  min-height: 60px;
+}
+.woo-lp-cta-line--sticky .woo-lp-cta-line__icon {
+  width: 44px;
+  height: 44px;
+}
+.woo-lp-cta-line--sticky .woo-lp-cta-line__text {
+  font-size: 0.85rem;
+}
+.woo-lp-cta-line__notes {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+}
+.woo-lp-cta-line__notes li {
+  position: relative;
+  padding-left: 18px;
+  font-family: var(--woo-font-body);
+  font-size: 0.78rem;
+  color: var(--woo-color-text-soft);
+  line-height: 1.6;
+}
+.woo-lp-cta-line__notes li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateY(-50%);
+  background-color: var(--line-green);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='currentColor' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' d='M5 12l5 5L20 7'/></svg>") center/contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='currentColor' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' d='M5 12l5 5L20 7'/></svg>") center/contain no-repeat;
+}
+@media (min-width: 768px) {
+  .woo-lp-cta-line--final {
+    padding: 22px 34px;
+    min-width: 340px;
+    min-height: 88px;
+  }
+  .woo-lp-cta-line--final .woo-lp-cta-line__icon {
+    width: 60px;
+    height: 60px;
+  }
+  .woo-lp-cta-line__main {
+    font-size: 1.15rem;
+  }
+  .woo-lp-cta-line__sub {
+    font-size: 0.88rem;
+  }
+  .woo-lp-cta-line--sticky {
+    padding: 14px 22px;
+    min-height: 64px;
+  }
+  .woo-lp-cta-line--sticky .woo-lp-cta-line__icon {
+    width: 48px;
+    height: 48px;
+  }
+  .woo-lp-cta-line--sticky .woo-lp-cta-line__text {
+    font-size: 0.95rem;
+  }
+  .woo-lp-cta-line__notes {
+    gap: 10px 22px;
+    margin-top: 20px;
+  }
+  .woo-lp-cta-line__notes li {
+    font-size: 0.85rem;
+    padding-left: 20px;
+  }
+  .woo-lp-cta-line__notes li::before {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* ============================================================
+   5. セクション1: FV (画像のみ・スッキリ路線)
+   ------------------------------------------------------------
+   - 画像内にすべてのコピーが含まれているため、HTMLテキストは
+     `.woo-lp-sr-only` のSEO用見出しのみ
+   - 画像は画面いっぱいに大きく表示
+   ============================================================ */
+.woo-lp-fv {
+  position: relative;
+  width: 100%;
+  background: var(--woo-color-bg);
+  overflow: hidden;
+}
+
+.woo-lp-fv__image {
+  width: 100%;
+  height: auto;
+  display: block;
+  /* 画像が届くまでのフォールバック背景 (プレースホルダーSVGがロード失敗した場合) */
+  background: linear-gradient(135deg,
+    var(--woo-color-primary-soft) 0%,
+    var(--woo-color-fv-light) 60%,
+    var(--woo-color-bg-cream) 100%);
+}
+
+/* 大画面では画像が巨大化しないよう中央寄せ + 上限幅 */
+@media (min-width: 1024px) {
+  .woo-lp-fv__image {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+}
+
+/* ============================================================
+   セクション3: お悩み (画像のみ・FVと同じ方式)
+   ------------------------------------------------------------
+   - 画像内にすべてのコピー (見出し+5つのお悩み+結びの共感メッセージ) が含まれる
+   - HTMLテキストは sr-only の h2 のみ (SEO対策)
+   - 背景白でセクション2 (良い未来) からの自然な接続
+   ============================================================ */
+.woo-lp-worry {
+  position: relative;
+  width: 100%;
+  background: var(--woo-color-bg);
+  overflow: hidden;
+}
+
+.woo-lp-worry__image {
+  width: 100%;
+  height: auto;
+  display: block;
+  /* 画像が届くまでのフォールバック背景 (ベージュ系) */
+  background: linear-gradient(135deg,
+    var(--woo-color-bg-beige) 0%,
+    var(--woo-color-bg-soft) 60%,
+    var(--woo-color-bg-cream) 100%);
+}
+
+/* 大画面では中央寄せ + 上限幅 (FVと同じ挙動) */
+@media (min-width: 1024px) {
+  .woo-lp-worry__image {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+}
+
+/* ============================================================
+   セクション4: 3つの解決策 (wooが選ばれる3つの理由)
+   ------------------------------------------------------------
+   - 背景: 淡いアイボリー (お悩みセクションからの自然な接続)
+   - カード: 白でアイボリー背景から軽く浮き上がる
+   - 番号: 大きく明朝・ゴールドで「章」のような重みを出す
+   - レイアウト: SP/PC 共通で 番号→見出し→画像→本文 の縦並び
+   ============================================================ */
+.woo-lp-solution {
+  padding: 64px 0;
+  background: var(--woo-color-bg-soft);
+}
+
+.woo-lp-solution__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.woo-lp-solution__list {
+  display: grid;
+  gap: 24px;
+}
+
+.woo-lp-solution__item {
+  background: var(--woo-color-bg);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  padding: 28px 24px;
+  position: relative;
+}
+
+/* 番号 (01 / 02 / 03) */
+.woo-lp-solution__number {
+  display: block;
+  font-family: var(--woo-font-display);
+  font-size: 2.6rem;
+  color: var(--woo-color-primary);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  margin-bottom: 14px;
+}
+
+/* 見出し */
+.woo-lp-solution__title {
+  font-family: var(--woo-font-display);
+  font-size: 1.2rem;
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  line-height: 1.55;
+  margin-bottom: 20px;
+  letter-spacing: 0.01em;
+}
+
+/* 画像 (見出しの下・本文の上に配置) */
+.woo-lp-solution__image {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--woo-radius);
+  box-shadow: 0 10px 24px rgba(88, 57, 10, 0.10);
+  margin-bottom: 22px;
+  /* フォールバック背景 (プレースホルダーSVGがロード失敗した場合) */
+  background: linear-gradient(135deg,
+    var(--woo-color-primary-soft) 0%,
+    var(--woo-color-fv-light) 60%,
+    var(--woo-color-bg-cream) 100%);
+}
+
+/* 本文 */
+.woo-lp-solution__text {
+  font-size: 0.93rem;
+  color: var(--woo-color-text);
+  line-height: 1.85;
+}
+
+.woo-lp-solution__text strong {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* PC: 各要素を一回り大きく + 余白を増やす (レイアウトは縦並びのまま) */
+@media (min-width: 768px) {
+  .woo-lp-solution {
+    padding: 96px 0;
+  }
+
+  .woo-lp-solution__list {
+    gap: 40px;
+  }
+
+  .woo-lp-solution__item {
+    padding: 44px 40px;
+  }
+
+  .woo-lp-solution__number {
+    font-size: 4rem;
+    margin-bottom: 18px;
+  }
+
+  .woo-lp-solution__title {
+    font-size: 1.35rem;
+    margin-bottom: 26px;
+  }
+
+  .woo-lp-solution__image {
+    margin-bottom: 28px;
+    box-shadow: 0 14px 30px rgba(88, 57, 10, 0.12);
+  }
+
+  .woo-lp-solution__text {
+    font-size: 1rem;
+  }
+}
+
+/* ============================================================
+   セクション5: 実績+スタッフの声 (Real Voices)
+   ------------------------------------------------------------
+   - 背景: 白 (ベージュ系セクション4とのリズム)
+   - ブロック1: 4つの実績数字グリッド (SP 2x2 / PC 4列)
+     - 数字は明朝ゴールド、単位は <small> で小さく
+   - ブロック2: スタッフの声 (中央寄せ・読みやすい幅・左にゴールド縦線で引用感)
+   ============================================================ */
+.woo-lp-stats-voice {
+  padding: 64px 0;
+  background: var(--woo-color-bg);
+}
+
+.woo-lp-stats-voice__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* === ブロック共通: サブ見出し === */
+.woo-lp-stats__title,
+.woo-lp-voice__heading {
+  font-family: var(--woo-font-display);
+  font-size: 1.15rem;
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 28px;
+  letter-spacing: 0.02em;
+}
+
+/* === YouTube動画埋め込み (スタッフの声セクション上部) === */
+.youtube-embed {
+  position: relative;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto 40px;
+  padding-bottom: 56.25%; /* 16:9 比率 */
+  height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.youtube-embed iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* === ブロック1: 4つの実績数字 === */
+.woo-lp-stats {
+  margin-bottom: 64px;
+}
+
+.woo-lp-stats__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.woo-lp-stats__item {
+  background: var(--woo-color-bg-soft);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  padding: 24px 14px;
+  text-align: center;
+}
+
+.woo-lp-stats__value {
+  display: block;
+  font-family: var(--woo-font-display);
+  font-size: 2.4rem;
+  color: var(--woo-color-primary);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin-bottom: 12px;
+}
+
+/* 単位 (%以上 / 名 / 年以上 / 週間) は数字より小さく */
+.woo-lp-stats__value small {
+  font-size: 0.48em;
+  font-weight: 500;
+  margin: 0 1px;
+  letter-spacing: 0;
+}
+
+.woo-lp-stats__label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--woo-color-text);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+/* === ブロック2: 先輩スタッフの声 === */
+.woo-lp-voice__article {
+  background: var(--woo-color-bg-soft);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  padding: 30px 22px;
+}
+
+/* 2人目以降のカード上に余白を入れて区切り感を出す (隣接セレクタで先頭は除外) */
+.woo-lp-voice__article + .woo-lp-voice__article {
+  margin-top: 28px;
+}
+
+.woo-lp-voice__title {
+  font-family: var(--woo-font-display);
+  font-size: 1.15rem;
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  line-height: 1.65;
+  text-align: center;
+  margin-bottom: 22px;
+  letter-spacing: 0.02em;
+}
+
+/* タイトルの長文を「、」など意味の区切れ目で自然に改行
+   - 各 span は塊として扱い、文中で勝手に折り返さない
+   - 画面幅が狭いと span と span の境目で改行される
+   - 画面幅に余裕がある場合は1行に収まる */
+.woo-lp-voice__title-part {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.woo-lp-voice__profile {
+  text-align: center;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--woo-color-line);
+}
+
+.woo-lp-voice__age {
+  font-size: 0.85rem;
+  color: var(--woo-color-text-soft);
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.woo-lp-voice__career {
+  font-size: 0.88rem;
+  color: var(--woo-color-text);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.woo-lp-voice__image {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+  margin: 0 auto 24px;
+  border-radius: var(--woo-radius);
+  box-shadow: 0 10px 24px rgba(88, 57, 10, 0.10);
+  background: linear-gradient(135deg,
+    var(--woo-color-primary-soft) 0%,
+    var(--woo-color-fv-light) 60%,
+    var(--woo-color-bg-cream) 100%);
+}
+
+/* 本文 */
+.woo-lp-voice__body {
+  padding-left: 0;
+}
+
+.woo-lp-voice__body p {
+  font-size: 0.93rem;
+  color: var(--woo-color-text);
+  line-height: 1.95;
+  margin-bottom: 1.2em;
+}
+
+.woo-lp-voice__body p:last-child {
+  margin-bottom: 0;
+}
+
+.woo-lp-voice__body strong {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* === レスポンシブ (768px以上) === */
+@media (min-width: 768px) {
+  .woo-lp-stats-voice {
+    padding: 96px 0;
+  }
+
+  .woo-lp-stats__title,
+  .woo-lp-voice__heading {
+    font-size: 1.3rem;
+    margin-bottom: 40px;
+  }
+
+  .woo-lp-stats {
+    margin-bottom: 96px;
+  }
+
+  .woo-lp-stats__grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .woo-lp-stats__item {
+    padding: 32px 14px;
+  }
+
+  .woo-lp-stats__value {
+    font-size: 3rem;
+  }
+
+  .woo-lp-stats__label {
+    font-size: 0.92rem;
+  }
+
+  /* スタッフの声カードは中央寄せ + 読みやすい幅 */
+  .woo-lp-voice__article {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 40px;
+  }
+
+  /* PC: 2人目以降のカード上余白を広めに (SP より大きく) */
+  .woo-lp-voice__article + .woo-lp-voice__article {
+    margin-top: 40px;
+  }
+
+  .woo-lp-voice__title {
+    font-size: 1.4rem;
+    margin-bottom: 26px;
+  }
+
+  .woo-lp-voice__profile {
+    margin-bottom: 32px;
+    padding-bottom: 32px;
+  }
+
+  .woo-lp-voice__image {
+    max-width: 360px;
+    margin-bottom: 32px;
+    box-shadow: 0 14px 30px rgba(88, 57, 10, 0.12);
+  }
+
+  .woo-lp-voice__body {
+    padding-left: 0;
+  }
+
+  .woo-lp-voice__body p {
+    font-size: 1rem;
+  }
+}
+
+/* ============================================================
+   セクション6A: 1日の流れ (A Day at woo)
+   セクション6B: 募集要項 (Job Details)
+   ------------------------------------------------------------
+   - 元は1セクション(2ブロック)だったが、それぞれ独立したセクションに分割
+   - 両セクション共通: 薄ベージュ背景、白テーブルカード
+   - 左列(時間/項目): 明朝・ゴールド、右列(内容): 丸ゴシック・茶
+   - ストライプなし・控えめな罫線でやわらかい印象に
+   ============================================================ */
+.woo-lp-schedule,
+.woo-lp-recruit {
+  padding: 64px 0;
+  background: var(--woo-color-bg-soft);
+}
+
+.woo-lp-schedule__inner,
+.woo-lp-recruit__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* 共通テーブル: 6A・6B 両セクションで使い回す */
+.woo-lp-info-table {
+  width: 100%;
+  background: var(--woo-color-bg);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  border-collapse: separate; /* border-radius を保つために collapse は避ける */
+  border-spacing: 0;
+  overflow: hidden; /* 角丸の内側を整える */
+  font-size: 0.93rem;
+}
+
+.woo-lp-info-table th,
+.woo-lp-info-table td {
+  padding: 16px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--woo-color-line);
+}
+
+/* 最終行は罫線なし */
+.woo-lp-info-table tr:last-child th,
+.woo-lp-info-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* 左列: 明朝ゴールド + ごく薄い帯 */
+.woo-lp-info-table th {
+  font-family: var(--woo-font-display);
+  color: var(--woo-color-primary);
+  font-weight: 600;
+  width: 32%;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  background: rgba(205, 172, 78, 0.05);
+}
+
+/* 右列: 丸ゴシック茶色 */
+.woo-lp-info-table td {
+  color: var(--woo-color-text);
+  line-height: 1.75;
+}
+
+/* 強調 (給与金額・「無料」「ほぼなし」など) */
+.woo-lp-info-table strong {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* td内の※印補足 (給与の各種手当・歩合給など)
+   - 本体より少し小さく・薄めの文字色で控えめに
+   - 3行縦並びで読みやすく */
+.woo-lp-info-table__notes {
+  margin: 10px 0 0;
+  font-size: 0.85em;
+  color: var(--woo-color-text-soft);
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+/* ============================================================
+   福利厚生欄: 3カテゴリの小見出し+リスト構成
+   ------------------------------------------------------------
+   - 1つの td 内に「保険・手当」「健康スキル」「家族特典」の3ブロック
+   - SP: 1列の縦並び
+   - PC (768px+): 2列グリッド、3カテゴリ目は全幅で配置
+   - 小見出しは ◆ (薄ゴールド) + 明朝こげ茶
+   - 項目は ・ (ゴールド) + 通常テキスト、補足は <small> で薄く
+   ============================================================ */
+.woo-lp-benefit-cat {
+  margin-bottom: 16px;
+}
+
+.woo-lp-benefit-cat:last-child {
+  margin-bottom: 0;
+}
+
+/* カテゴリ小見出し: ◆ + 明朝こげ茶 */
+.woo-lp-benefit-cat__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--woo-font-display);
+  font-size: 0.95rem;
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  margin-bottom: 4px;
+  letter-spacing: 0.04em;
+}
+
+.woo-lp-benefit-cat__mark {
+  font-size: 0.78em;
+  color: var(--woo-color-primary);
+  opacity: 0.9;
+}
+
+/* 項目リスト: ・ 区切りで簡潔に */
+.woo-lp-benefit-cat__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.woo-lp-benefit-cat__list li {
+  position: relative;
+  padding-left: 14px;
+  line-height: 1.75;
+}
+
+.woo-lp-benefit-cat__list li::before {
+  content: "・";
+  position: absolute;
+  left: 0;
+  color: var(--woo-color-primary);
+}
+
+/* 補足 (「単身者」「参加自由」など) */
+.woo-lp-benefit-cat__list small {
+  font-size: 0.82em;
+  color: var(--woo-color-text-soft);
+  margin-left: 2px;
+}
+
+/* === レスポンシブ (768px以上) === */
+@media (min-width: 768px) {
+  .woo-lp-schedule,
+  .woo-lp-recruit {
+    padding: 96px 0;
+  }
+
+  .woo-lp-info-table {
+    font-size: 1rem;
+  }
+
+  .woo-lp-info-table th,
+  .woo-lp-info-table td {
+    padding: 22px 28px;
+  }
+
+  .woo-lp-info-table th {
+    width: 28%;
+  }
+
+  /* PC: 福利厚生を2列レイアウト (カテゴリ3を全幅で整列) */
+  .woo-lp-info-table__benefits {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 28px;
+    row-gap: 14px;
+  }
+
+  .woo-lp-info-table__benefits .woo-lp-benefit-cat {
+    margin-bottom: 0;
+  }
+
+  .woo-lp-info-table__benefits .woo-lp-benefit-cat:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .woo-lp-benefit-cat__heading {
+    font-size: 1rem;
+    margin-bottom: 6px;
+  }
+}
+
+/* ============================================================
+   セクション7: オーナーメッセージ (Message from Owner)
+   ------------------------------------------------------------
+   - 背景: 白 (セクション6Bの薄ベージュとリズム)
+   - カード: 薄アイボリー + max 700px 中央寄せ
+   - 角に大きな「」を半透明ゴールドで配置 (引用感の演出)
+   - タイトル: 明朝大きめ、"くつろげる時間" 部分をゴールド強調
+   - 本文: 行間広め (line-height 2)、数字・キーワードをゴールド <strong>
+   - 署名: 右寄せ・明朝 (お手紙の差出人風)
+   ============================================================ */
+.woo-lp-owner {
+  padding: 64px 0;
+  background: var(--woo-color-bg);
+}
+
+.woo-lp-owner__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.woo-lp-owner__message {
+  position: relative;
+  max-width: 700px;
+  margin: 0 auto;
+  background: var(--woo-color-bg-soft);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  padding: 44px 24px;
+  overflow: hidden; /* 大きな「」が角の外にはみ出ないように */
+}
+
+/* 装飾用の「」(引用感) */
+.woo-lp-owner__quote {
+  position: absolute;
+  font-family: var(--woo-font-display);
+  font-size: 5rem;
+  color: var(--woo-color-primary);
+  line-height: 1;
+  font-weight: 600;
+  opacity: 0.28;
+  pointer-events: none;
+  user-select: none;
+}
+
+.woo-lp-owner__quote--open {
+  top: 4px;
+  left: 8px;
+}
+
+.woo-lp-owner__quote--close {
+  bottom: 4px;
+  right: 8px;
+}
+
+/* メッセージタイトル */
+.woo-lp-owner__title {
+  position: relative;
+  font-family: var(--woo-font-display);
+  font-size: 1.3rem;
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  line-height: 1.75;
+  text-align: center;
+  margin-top: 24px;
+  margin-bottom: 24px;
+  letter-spacing: 0.02em;
+}
+
+/* タイトル内の "くつろげる時間" をゴールド強調 */
+.woo-lp-owner__title-em {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* プロフィール */
+.woo-lp-owner__profile {
+  position: relative;
+  text-align: center;
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--woo-color-line);
+}
+
+/* オーナー写真 (縦長なので max-width で抑えて中央寄せ) */
+.woo-lp-owner__image {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  margin: 0 auto 28px;
+  border-radius: var(--woo-radius);
+  box-shadow: 0 10px 24px rgba(88, 57, 10, 0.10);
+  background: linear-gradient(135deg,
+    var(--woo-color-primary-soft) 0%,
+    var(--woo-color-fv-light) 60%,
+    var(--woo-color-bg-cream) 100%);
+}
+
+.woo-lp-owner__name {
+  font-family: var(--woo-font-display);
+  font-size: 1rem;
+  color: var(--woo-color-heading);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+/* プロフィール名: 「役職」と「氏名」を inline-block で塊として扱い、
+   画面幅に応じて間の半角スペースで自然に改行させる
+   - PC: 「くつろぎサロン woo オーナー 吉本 由紀」(1行)
+   - SP: 「くつろぎサロン woo オーナー / 吉本 由紀」(2行) */
+.woo-lp-owner__name-part {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.woo-lp-owner__meta {
+  font-size: 0.85rem;
+  color: var(--woo-color-text-soft);
+  letter-spacing: 0.06em;
+}
+
+/* 本文 */
+.woo-lp-owner__body {
+  position: relative;
+  margin-bottom: 28px;
+}
+
+.woo-lp-owner__body p {
+  font-size: 0.93rem;
+  color: var(--woo-color-text);
+  line-height: 2;
+  margin-bottom: 1.2em;
+}
+
+.woo-lp-owner__body p:last-child {
+  margin-bottom: 0;
+}
+
+.woo-lp-owner__body strong {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* 署名 (右寄せ・お手紙の差出人風) */
+.woo-lp-owner__signature {
+  position: relative;
+  text-align: right;
+  padding-top: 24px;
+  border-top: 1px solid var(--woo-color-line);
+}
+
+.woo-lp-owner__signature-name {
+  font-family: var(--woo-font-display);
+  font-size: 0.95rem;
+  color: var(--woo-color-heading);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+/* === レスポンシブ (768px以上) === */
+@media (min-width: 768px) {
+  .woo-lp-owner {
+    padding: 96px 0;
+  }
+
+  .woo-lp-owner__message {
+    padding: 64px 56px;
+  }
+
+  .woo-lp-owner__quote {
+    font-size: 7rem;
+  }
+
+  .woo-lp-owner__quote--open {
+    top: 10px;
+    left: 20px;
+  }
+
+  .woo-lp-owner__quote--close {
+    bottom: 10px;
+    right: 20px;
+  }
+
+  .woo-lp-owner__title {
+    font-size: 1.55rem;
+    margin-top: 32px;
+    margin-bottom: 32px;
+  }
+
+  .woo-lp-owner__profile {
+    margin-bottom: 36px;
+    padding-bottom: 32px;
+  }
+
+  .woo-lp-owner__name {
+    font-size: 1.05rem;
+  }
+
+  .woo-lp-owner__image {
+    max-width: 360px;
+    margin-bottom: 36px;
+    box-shadow: 0 14px 30px rgba(88, 57, 10, 0.12);
+  }
+
+  .woo-lp-owner__body {
+    margin-bottom: 36px;
+  }
+
+  .woo-lp-owner__body p {
+    font-size: 1rem;
+  }
+
+  .woo-lp-owner__signature {
+    padding-top: 32px;
+  }
+
+  .woo-lp-owner__signature-name {
+    font-size: 1.05rem;
+  }
+}
+
+/* ============================================================
+   セクション8: FAQ (よくあるご質問)
+   ------------------------------------------------------------
+   - 背景: 薄ベージュ (セクション7の白とリズム)
+   - <details>/<summary> でJavaScriptなしアコーディオン実装
+   - <details name="faq"> で他のFAQが開いたら自動で閉じる排他制御
+   - +/- アイコンは擬似要素で実装 (CSS transitionで滑らか開閉)
+   - 開いた時のフェードイン展開アニメーション
+   ============================================================ */
+.woo-lp-faq {
+  padding: 64px 0;
+  background: var(--woo-color-bg-soft);
+}
+
+.woo-lp-faq__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.woo-lp-faq__list {
+  display: grid;
+  gap: 12px;
+}
+
+/* 各FAQ項目 (details要素自体) */
+.woo-lp-faq__item {
+  background: var(--woo-color-bg);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  overflow: hidden;
+}
+
+/* ブラウザデフォルトの三角マーカーを隠す */
+.woo-lp-faq__item summary {
+  list-style: none;
+}
+.woo-lp-faq__item summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 質問行 (タップで開閉) */
+.woo-lp-faq__question {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--woo-font-display);
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  transition: background-color 0.2s ease;
+}
+
+.woo-lp-faq__question:hover {
+  background-color: rgba(205, 172, 78, 0.05);
+}
+
+/* Q. / A. マーク (共通: 明朝ゴールド) */
+.woo-lp-faq__mark {
+  flex-shrink: 0;
+  font-family: var(--woo-font-display);
+  color: var(--woo-color-primary);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+/* 質問・回答の本文部分 (flex で残り幅を使う) */
+.woo-lp-faq__text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* +/- アイコン (右端) */
+.woo-lp-faq__icon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.woo-lp-faq__icon::before,
+.woo-lp-faq__icon::after {
+  content: "";
+  position: absolute;
+  background: var(--woo-color-primary);
+  border-radius: 1px;
+}
+
+/* 横棒 (常に表示) */
+.woo-lp-faq__icon::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+/* 縦棒 (開いた時に消える) */
+.woo-lp-faq__icon::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+/* 開いた時: 縦棒を回転して消す → + が − に */
+.woo-lp-faq__item[open] .woo-lp-faq__icon::after {
+  transform: translateX(-50%) rotate(90deg);
+  opacity: 0;
+}
+
+/* 回答行 (本文は丸ゴシック) */
+.woo-lp-faq__answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px 22px;
+  border-top: 1px solid var(--woo-color-line);
+  font-family: var(--woo-font-body);
+  color: var(--woo-color-text);
+  font-size: 0.92rem;
+  line-height: 1.95;
+  animation: faq-expand 0.32s ease-out;
+}
+
+/* 回答内のキーワード強調 */
+.woo-lp-faq__answer strong {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* 開いた時のフェードイン展開 (CSS だけで滑らかに) */
+@keyframes faq-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* === レスポンシブ (768px以上) === */
+@media (min-width: 768px) {
+  .woo-lp-faq {
+    padding: 96px 0;
+  }
+
+  .woo-lp-faq__list {
+    gap: 14px;
+  }
+
+  .woo-lp-faq__question {
+    padding: 22px 28px;
+    gap: 16px;
+    font-size: 1.05rem;
+  }
+
+  .woo-lp-faq__mark {
+    font-size: 1.2rem;
+  }
+
+  .woo-lp-faq__icon {
+    margin-top: 7px;
+  }
+
+  .woo-lp-faq__answer {
+    padding: 22px 28px 28px;
+    gap: 16px;
+    font-size: 1rem;
+  }
+}
+
+/* ============================================================
+   セクション共通: ヘッダー (英文サブタイトル + 日本語見出し)
+   ------------------------------------------------------------
+   - デザイントーン統一方針に沿う共通部品
+   - 全セクションの見出しでこの構造を使う
+   ============================================================ */
+.woo-lp-section-header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.woo-lp-section-header__sub {
+  display: block;
+  font-family: var(--woo-font-display);
+  font-size: 0.78rem;
+  color: var(--woo-color-primary);
+  letter-spacing: 0.3em;
+  font-weight: 500;
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+
+.woo-lp-section-header__heading {
+  font-family: var(--woo-font-display);
+  font-size: 1.55rem;
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+/* ============================================================
+   セクション2: 良い未来 (4カードグリッド)
+   ------------------------------------------------------------
+   - 背景: 白
+   - カード: 淡いアイボリーで温かみ
+   - アイコン: 薄ゴールド円 + ゴールドの線画SVG
+   - 数字は <strong> でゴールド強調
+   ============================================================ */
+.woo-lp-future {
+  /* SP: セクション上部を詰めて、FVから素早く視線が落ちるように (旧: 64px 0 → 32px 0 48px) */
+  padding: 32px 0 48px;
+  background: var(--woo-color-bg);
+}
+
+.woo-lp-future__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* セクション2のみ: 英文サブタイトル「Your Days at woo」を非表示 */
+.woo-lp-future .woo-lp-section-header__sub {
+  display: none;
+}
+
+/* セクション2のみ: サブタイトルがなくなった分、見出し下の余白を詰める */
+.woo-lp-future .woo-lp-section-header {
+  margin-bottom: 20px;
+}
+
+.woo-lp-future__grid {
+  display: grid;
+  /* SPから2列×2行。未経験者向けの4つの安心を一画面で把握できるようにする */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.woo-lp-future__card {
+  background: var(--woo-color-bg-soft);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  /* SP: カードを更にコンパクトに (旧: 22px 20px → 14px 18px) */
+  padding: 14px 18px;
+  text-align: center;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+/* ホバー: マウス操作の端末でのみ反応 (スマホで誤発火しない) */
+@media (hover: hover) {
+  .woo-lp-future__card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(88, 57, 10, 0.08);
+    border-color: var(--woo-color-primary-soft);
+  }
+}
+
+/* アイコン円 (SP: 56px → 44px に更に縮小、確実に中央寄せ) */
+.woo-lp-future__icon {
+  display: flex;                  /* inline-flex → flex で確実な中央寄せ */
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--woo-color-primary-soft);
+  color: var(--woo-color-primary);
+  margin: 0 auto 8px;             /* 左右 auto で完全中央 */
+}
+
+.woo-lp-future__icon svg {
+  /* SP: 28px → 22px に縮小 */
+  width: 22px;
+  height: 22px;
+}
+
+/* カード見出し (SP: 1.1rem → 1rem に縮小・margin詰め) */
+.woo-lp-future__card-title {
+  font-family: var(--woo-font-display);
+  font-size: 1rem;
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+
+/* カード本文 (SP: 0.9rem → 0.85rem に縮小・行間も詰める) */
+.woo-lp-future__card-body {
+  font-size: 0.85rem;
+  color: var(--woo-color-text);
+  line-height: 1.65;
+}
+
+/* 数字・キーワード強調 (ゴールド) */
+.woo-lp-future__card-body strong {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* ============================================================
+   レスポンシブ:
+   - SP (〜767px)        : 1カラム・最コンパクト (上で定義済み)
+   - タブレット (768〜1023px): 2カラム・余白広めで通常サイズ
+   - PC (1024px〜)        : 4カラム横並び
+   ============================================================ */
+@media (min-width: 768px) {
+  .woo-lp-future {
+    /* タブレット以上も上部余白を抑える (旧: 96px 0 → 64px 0 88px) */
+    padding: 64px 0 88px;
+  }
+
+  .woo-lp-section-header {
+    margin-bottom: 56px;
+  }
+
+  .woo-lp-section-header__sub {
+    font-size: 0.88rem;
+    margin-bottom: 16px;
+  }
+
+  .woo-lp-section-header__heading {
+    font-size: 2rem;
+  }
+
+  /* セクション2のみ: タブレット以上でも見出し下の余白を控えめに */
+  .woo-lp-future .woo-lp-section-header {
+    margin-bottom: 32px;
+  }
+
+  /* タブレット以上: 2カラム + 通常サイズに戻す */
+  .woo-lp-future__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+
+  .woo-lp-future__card {
+    padding: 36px 28px;
+  }
+
+  .woo-lp-future__icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+  }
+
+  .woo-lp-future__icon svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .woo-lp-future__card-title {
+    font-size: 1.25rem;
+    margin-bottom: 10px;
+  }
+
+  .woo-lp-future__card-body {
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .woo-lp-future__grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .woo-lp-future__card {
+    padding: 36px 20px;
+  }
+}
+
+/* ============================================================
+   セクション9: 応募の流れ (タイムライン)
+   ------------------------------------------------------------
+   - 背景: 白 (セクション8の薄ベージュとリズム)
+   - 縦並びタイムライン (4ステップ)
+   - 左: ゴールド円バッジ (01〜04・明朝)
+   - 右: 白カード (ステップの説明)
+   - バッジ間: 薄ゴールドの縦線で「次のステップ」を視覚化
+   ============================================================ */
+.woo-lp-flow {
+  padding: 64px 0;
+  background: var(--woo-color-bg);
+}
+
+.woo-lp-flow__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* リード文 (見出しの下・タイムラインの上) */
+.woo-lp-flow__lead {
+  text-align: center;
+  font-family: var(--woo-font-body);
+  color: var(--woo-color-text);
+  font-size: 0.95rem;
+  line-height: 1.95;
+  margin: -8px 0 36px;
+}
+
+/* タイムライン全体 (ol) */
+.woo-lp-flow__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+  position: relative;
+}
+
+/* 各ステップ (li) — 左バッジ + 右カードの2カラム */
+.woo-lp-flow__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+/* バッジ間の縦線 (最後のステップだけ非表示) */
+.woo-lp-flow__step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 27px;            /* バッジ中央 (56/2 - 1) */
+  top: 56px;             /* バッジの直下から */
+  bottom: -20px;         /* 次のステップのバッジまで繋ぐ */
+  width: 2px;
+  background: var(--woo-color-primary-soft);
+  border-radius: 2px;
+}
+
+/* ゴールド円バッジ (番号) */
+.woo-lp-flow__badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--woo-color-primary);
+  color: var(--woo-color-text-inverse);
+  font-family: var(--woo-font-display);
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(205, 172, 78, 0.32);
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+/* ステップの内容カード */
+.woo-lp-flow__card {
+  background: var(--woo-color-bg);
+  border: 1px solid var(--woo-color-line);
+  border-radius: var(--woo-radius);
+  padding: 18px 20px 20px;
+}
+
+.woo-lp-flow__heading {
+  font-family: var(--woo-font-display);
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0 0 8px;
+}
+
+.woo-lp-flow__body {
+  font-family: var(--woo-font-body);
+  color: var(--woo-color-text);
+  font-size: 0.92rem;
+  line-height: 1.9;
+  margin: 0;
+}
+
+/* 本文内のキーワード強調 */
+.woo-lp-flow__body strong {
+  color: var(--woo-color-primary);
+  font-weight: 700;
+}
+
+/* === レスポンシブ (768px以上) === */
+@media (min-width: 768px) {
+  .woo-lp-flow {
+    padding: 96px 0;
+  }
+
+  .woo-lp-flow__lead {
+    font-size: 1rem;
+    margin: -12px 0 48px;
+  }
+
+  .woo-lp-flow__list {
+    gap: 28px;
+  }
+
+  .woo-lp-flow__step {
+    grid-template-columns: 72px 1fr;
+    gap: 24px;
+  }
+
+  /* PCではバッジが大きくなる分、縦線の位置も合わせる */
+  .woo-lp-flow__step:not(:last-child)::before {
+    left: 35px;          /* 72/2 - 1 */
+    top: 72px;
+    bottom: -28px;
+  }
+
+  .woo-lp-flow__badge {
+    width: 72px;
+    height: 72px;
+    font-size: 1.35rem;
+  }
+
+  .woo-lp-flow__card {
+    padding: 24px 28px 26px;
+  }
+
+  .woo-lp-flow__heading {
+    font-size: 1.2rem;
+    margin: 0 0 10px;
+  }
+
+  .woo-lp-flow__body {
+    font-size: 1rem;
+  }
+}
+
+/* ============================================================
+   セクション10: 最終CTA (LPの締めくくり)
+   ------------------------------------------------------------
+   - 背景: ベージュのグラデーション (特別感・余韻)
+   - 中央寄せ・ゆったりした余白
+   - 装飾: 上下に小さなゴールドの罫線アクセント (雑誌風)
+   - メイン見出し: 明朝、ゴールド強調パートあり
+     * SP: 3行 (各フレーズを <span> で改行)
+     * PC: 2行 (前2フレーズが横並び・強調パートだけ別行)
+   - CTAボタン: --large モディファイアで一回り大きく
+   - 署名: 明朝で「お手紙の差出人」風
+   ============================================================ */
+.woo-lp-final-cta {
+  position: relative;
+  padding: 80px 0 96px;
+  background: linear-gradient(180deg,
+    var(--woo-color-bg-soft) 0%,
+    var(--woo-color-bg-beige) 100%);
+  overflow: hidden;
+  text-align: center;
+}
+
+.woo-lp-final-cta__inner {
+  max-width: var(--woo-max-width);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* 上下の罫線アクセント (細い金色のライン + 小さなドット) */
+.woo-lp-final-cta__ornament {
+  display: block;
+  width: 56px;
+  height: 1px;
+  margin: 0 auto 28px;
+  background: var(--woo-color-primary);
+  opacity: 0.6;
+  position: relative;
+}
+
+.woo-lp-final-cta__ornament::before,
+.woo-lp-final-cta__ornament::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--woo-color-primary);
+  transform: translateY(-50%);
+}
+
+.woo-lp-final-cta__ornament::before {
+  left: -14px;
+}
+
+.woo-lp-final-cta__ornament::after {
+  right: -14px;
+}
+
+/* 下側のオーナメントは上に余白を持たせる */
+.woo-lp-final-cta__inner > .woo-lp-final-cta__ornament:last-child {
+  margin: 40px auto 0;
+}
+
+/* ヘッダー (英文サブ + 日本語見出し) */
+.woo-lp-final-cta__header {
+  margin-bottom: 28px;
+}
+
+.woo-lp-final-cta__sub {
+  display: block;
+  font-family: var(--woo-font-display);
+  font-size: 0.78rem;
+  color: var(--woo-color-primary);
+  letter-spacing: 0.3em;
+  font-weight: 500;
+  margin-bottom: 18px;
+  text-transform: uppercase;
+}
+
+/* メイン見出し */
+.woo-lp-final-cta__heading {
+  font-family: var(--woo-font-display);
+  color: var(--woo-color-heading);
+  font-weight: 600;
+  font-size: 1.4rem;
+  line-height: 1.75;
+  letter-spacing: 0.03em;
+  margin: 0;
+}
+
+/* SP: 各フレーズを別行に */
+.woo-lp-final-cta__phrase {
+  display: block;
+}
+
+/* 強調パート: 1歩踏み出してみませんか? */
+.woo-lp-final-cta__heading-em {
+  display: block;
+  color: var(--woo-color-primary);
+  font-weight: 600;
+  font-size: 1.55rem;
+  margin-top: 6px;
+  letter-spacing: 0.02em;
+}
+
+/* サブメッセージ (不安への寄り添い) */
+.woo-lp-final-cta__subtitle {
+  font-family: var(--woo-font-body);
+  color: var(--woo-color-text);
+  font-size: 0.92rem;
+  line-height: 2.05;
+  margin: 0 0 32px;
+}
+
+/* CTAボタンの中央寄せラッパー
+   - LINE化パッケージ適用後: ボタン + 補足リストを縦積み中央寄せ */
+.woo-lp-final-cta__btn-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+/* 締めの言葉 */
+.woo-lp-final-cta__closing {
+  font-family: var(--woo-font-display);
+  color: var(--woo-color-heading);
+  font-size: 1rem;
+  line-height: 1.8;
+  margin: 0 0 28px;
+  letter-spacing: 0.04em;
+}
+
+/* オーナーの署名 (お手紙の差出人風) */
+.woo-lp-final-cta__signature {
+  font-family: var(--woo-font-display);
+  color: var(--woo-color-text-soft);
+  font-size: 0.88rem;
+  line-height: 1.7;
+  margin: 0;
+  letter-spacing: 0.06em;
+}
+
+/* ============================================================
+   最終CTA: 集合写真ブロック (社員旅行など職場の雰囲気写真)
+   ------------------------------------------------------------
+   - 画像は中央寄せ・角丸+薄影でアルバム写真風
+   - PCは max-width: 600px (主役のCTAより主張しない)
+   - SPは横幅100% (親 __inner の padding 20px が左右余白に)
+   - キャプションは右下・薄グレーで控えめ
+   ============================================================ */
+.woo-lp-final-cta__group-photo {
+  margin: 32px auto 0;
+  max-width: 600px;
+  width: 100%;
+  padding: 0;
+}
+
+.woo-lp-final-cta__group-photo-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(88, 57, 10, 0.15);
+}
+
+.woo-lp-final-cta__group-photo-caption {
+  margin-top: 6px;
+  text-align: right;
+  font-size: 12px;
+  color: #888;
+  font-family: var(--woo-font-body);
+  letter-spacing: 0.04em;
+}
+
+/* PC (768px+): 上余白を少し広げて主役のCTAから距離を取る */
+@media (min-width: 768px) {
+  .woo-lp-final-cta__group-photo {
+    margin-top: 44px;
+  }
+
+  .woo-lp-final-cta__group-photo-img {
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(88, 57, 10, 0.18);
+  }
+}
+
+/* ============================================================
+   大きめCTAボタン (--large モディファイア)
+   - 最終CTA専用。他セクションのボタンより一回り大きい
+   - 強調のためわずかに浮いた影
+   ============================================================ */
+.woo-lp-cta-btn--large {
+  font-size: 1rem;
+  padding: 18px 28px;
+  border-radius: var(--woo-radius-pill);
+  min-width: 280px;
+  box-shadow:
+    0 12px 28px rgba(205, 172, 78, 0.42),
+    0 2px 6px rgba(88, 57, 10, 0.12);
+}
+
+.woo-lp-cta-btn--large:hover {
+  box-shadow:
+    0 16px 34px rgba(205, 172, 78, 0.52),
+    0 2px 6px rgba(88, 57, 10, 0.12);
+}
+
+.woo-lp-cta-btn--large .woo-lp-cta-btn__icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* === レスポンシブ (768px以上) === */
+@media (min-width: 768px) {
+  .woo-lp-final-cta {
+    padding: 120px 0 132px;
+  }
+
+  .woo-lp-final-cta__ornament {
+    width: 72px;
+    margin-bottom: 36px;
+  }
+
+  .woo-lp-final-cta__inner > .woo-lp-final-cta__ornament:last-child {
+    margin: 56px auto 0;
+  }
+
+  .woo-lp-final-cta__header {
+    margin-bottom: 36px;
+  }
+
+  .woo-lp-final-cta__sub {
+    font-size: 0.88rem;
+    margin-bottom: 22px;
+  }
+
+  .woo-lp-final-cta__heading {
+    font-size: 1.85rem;
+    line-height: 1.75;
+  }
+
+  /* PC: 前2フレーズを横並びに */
+  .woo-lp-final-cta__phrase {
+    display: inline;
+  }
+
+  .woo-lp-final-cta__heading-em {
+    font-size: 2.1rem;
+    margin-top: 10px;
+  }
+
+  .woo-lp-final-cta__subtitle {
+    font-size: 1rem;
+    margin-bottom: 44px;
+  }
+
+  .woo-lp-final-cta__btn-wrap {
+    margin-bottom: 36px;
+  }
+
+  .woo-lp-final-cta__closing {
+    font-size: 1.1rem;
+    margin-bottom: 32px;
+  }
+
+  .woo-lp-final-cta__signature {
+    font-size: 0.95rem;
+  }
+
+  .woo-lp-cta-btn--large {
+    font-size: 1.1rem;
+    padding: 22px 40px;
+    min-width: 340px;
+  }
+}
+
+/* ============================================================
+   追従ヘッダーバー (FV通過後にフェードインで出現・テキスト中央)
+   ------------------------------------------------------------
+   - position: fixed で画面上端に固定
+   - 初期: 上にズラして opacity:0
+   - JSが scrollY > 600px で .is-visible 付与 → フェードイン
+   - 中身: テキスト2行のみ・中央寄せ (LINEボタンなし)
+   - SP/PC共通で表示動作、文字サイズだけ切替
+   ============================================================ */
+.woo-lp-sticky-header {
+  /* 表示・配置の基本 (SP/PC共通) */
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 9999;          /* 最前面 (Cocoonのモバイルメニュー等より上) */
+  background: var(--woo-color-bg);
+  border-bottom: 1px solid var(--woo-color-line);
+  box-shadow: 0 4px 12px rgba(88, 57, 10, 0.08);
+
+  /* 初期状態: 非表示 (上にズラした位置でフェードアウト) */
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* JSが付与する表示状態 */
+.woo-lp-sticky-header.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* バー表示中は body に padding-top を付与してコンテンツの被りを回避 */
+body.woo-lp-has-sticky {
+  padding-top: 48px;     /* SP: バー高さ目安 */
+  transition: padding-top 0.3s ease;
+}
+
+/* 内側コンテナ: テキストを中央寄せ */
+.woo-lp-sticky-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 9px 12px;               /* SP: 縦8-10 / 横10-16 */
+}
+
+/* テキスト2行を縦並び中央寄せ */
+.woo-lp-sticky-header__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;                        /* 1行目と2行目の間: 2-4 */
+  text-align: center;
+  max-width: 100%;                 /* はみ出し防止 */
+}
+
+.woo-lp-sticky-header__catch {
+  font-family: var(--woo-font-body);
+  font-size: 0.68rem;              /* SP: ~10.9px (10-11px) */
+  color: var(--woo-color-text-soft);
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;             /* 1行に収める */
+}
+
+.woo-lp-sticky-header__title {
+  font-family: var(--woo-font-display);
+  font-size: 0.88rem;              /* SP: ~14px (13-14px) */
+  font-weight: 700;
+  color: var(--woo-color-heading);
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* PC (768px〜): 文字一回り大きく・余白広め */
+@media (min-width: 768px) {
+  body.woo-lp-has-sticky {
+    padding-top: 56px;             /* PC: バー高さ目安 */
+  }
+
+  .woo-lp-sticky-header__inner {
+    padding: 12px 24px;
+  }
+
+  .woo-lp-sticky-header__catch {
+    font-size: 0.8rem;             /* PC: ~12.8px (12-13px) */
+  }
+
+  .woo-lp-sticky-header__title {
+    font-size: 1.1rem;             /* PC: ~17.6px (16-18px) */
+  }
+}
+
+/* ============================================================
+   6. 追従CTA (FVを通過したらフェードイン表示)
+   ------------------------------------------------------------
+   - position: fixed で画面下端に固定
+   - 初期状態は非表示 + 少し下にズラしている
+   - .is-visible が付くと opacity:1 + translateY(0) でフェードイン
+   - JSは main.js が制御 (IntersectionObserver)
+   ============================================================ */
+.woo-lp-sticky-cta {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  padding: 12px 16px;
+  /* iPhone のホームインジケータ領域を避ける */
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+  border-top: 1px solid var(--woo-color-line);
+  box-shadow: 0 -8px 24px rgba(88, 57, 10, 0.10);
+
+  /* 初期状態: 非表示 (下にズラしてフェードアウト状態) */
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+/* JSが付与する表示状態 */
+.woo-lp-sticky-cta.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* 中央寄せ + PCでは幅制限 */
+.woo-lp-sticky-cta__inner {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ボタン自体の浮き感を強める (追従CTA特有) */
+.woo-lp-sticky-cta .woo-lp-cta-btn--primary {
+  box-shadow:
+    0 10px 24px rgba(205, 172, 78, 0.42),
+    0 2px 6px rgba(88, 57, 10, 0.15);
+}
+
+.woo-lp-sticky-cta .woo-lp-cta-btn--primary:hover {
+  box-shadow:
+    0 14px 30px rgba(205, 172, 78, 0.52),
+    0 2px 6px rgba(88, 57, 10, 0.15);
+}
+
+/* ============================================================
+   7. レスポンシブ調整
+   ============================================================ */
+@media (min-width: 768px) {
+  /* 追従CTA: PCでは中央寄せ + 余白多め + ボタン幅もスマホより小さく */
+  .woo-lp-sticky-cta {
+    padding: 14px 24px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .woo-lp-sticky-cta__inner {
+    max-width: 480px;
+  }
+
+  .woo-lp-cta-btn--primary {
+    font-size: 1rem;
+    padding: 16px 26px;
+  }
+}
+
+/* ============================================================
+   LP専用ページ (page-id-12) の Cocoon装飾を非表示
+   ------------------------------------------------------------
+   - 対象: 求人LP固定ページ (URL の ?page_id=12 のページ)
+   - ヘッダー / フッター / サイドバー / シェアボタン / 関連記事 等を
+     **このページだけ** 非表示にして、LPを全画面で見せる
+   - 他のページ (トップ・ブログ等) には影響しない
+   - ページIDが変わった場合は .page-id-12 の "12" を書き換える
+   ============================================================ */
+
+/* ▼ ヘッダー・グローバルナビ ▼ */
+body.page-id-12 #header-container,
+body.page-id-12 #header,
+body.page-id-12 #navi,
+body.page-id-12 .navi-in {
+  display: none !important;
+}
+
+/* ▼ フッター・フッターナビ・モバイル下部固定ボタン ▼ */
+body.page-id-12 #footer-container,
+body.page-id-12 #footer,
+body.page-id-12 #navi-footer,
+body.page-id-12 .footer-mobile-buttons,
+body.page-id-12 .navi-footer-in {
+  display: none !important;
+}
+
+/* ▼ サイドバー (CSS でも保険として非表示) ▼ */
+body.page-id-12 #sidebar,
+body.page-id-12 .sidebar {
+  display: none !important;
+}
+
+/* ▼ シェアボタン・フォローボタン・関連記事・コメント・著者情報 ▼ */
+body.page-id-12 .sns-share,
+body.page-id-12 .sns-share-buttons,
+body.page-id-12 .sns-share-message,
+body.page-id-12 .sns-follow,
+body.page-id-12 .sns-follow-buttons,
+body.page-id-12 .related-entries,
+body.page-id-12 .comment-area,
+body.page-id-12 .comments,
+body.page-id-12 .author-info,
+body.page-id-12 .author-box {
+  display: none !important;
+}
+
+/* ▼ パンくず・記事タイトル・記事メタ情報 ▼ */
+body.page-id-12 .breadcrumb,
+body.page-id-12 .pankuzu,
+body.page-id-12 .entry-meta-info,
+body.page-id-12 .date-tags,
+body.page-id-12 .article-header,
+body.page-id-12 .entry-title,
+body.page-id-12 .page-title {
+  display: none !important;
+}
+
+/* ============================================================
+   ▼ Cocoonの2カラム構造を解除してLPを中央寄せ ▼
+   ------------------------------------------------------------
+   問題: サイドバーを display:none にしても、Cocoon は
+        「main + sidebar」の2カラム構造で main の幅を固定するため、
+        LP コンテンツが画面の左寄り or 右寄りになってしまう。
+   対策: #content-in の flex/grid を解除して block 化 →
+        .main を float:none / flex:1 / width:100% で全幅化 →
+        LP の __inner が画面中央に正しく寄るようにする
+   ============================================================ */
+
+/* ▼ 親コンテナの flex/grid を block 化 (2カラム構造を破棄) ▼ */
+body.page-id-12 #content-in,
+body.page-id-12 .content-in {
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+/* ▼ メインコンテンツを全幅化・中央寄せ ▼ */
+body.page-id-12 #main,
+body.page-id-12 #content,
+body.page-id-12 .main {
+  padding: 0 !important;
+  margin: 0 auto !important;     /* 中央寄せ */
+  width: 100% !important;
+  max-width: none !important;
+  float: none !important;        /* Cocoonの float:left を解除 */
+  flex: 1 1 100% !important;     /* flex環境でも全幅 */
+}
+
+/* ▼ 記事本文ラッパーの余白・装飾をリセット ▼ */
+body.page-id-12 .article,
+body.page-id-12 article.article,
+body.page-id-12 .entry-content {
+  padding: 0 !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* ▼ さらに外側のラッパーも全幅化 ▼ */
+body.page-id-12 #wrap,
+body.page-id-12 #container,
+body.page-id-12 .wrap {
+  padding: 0 !important;
+  margin: 0 auto !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+/* ▼ 念のため body 自体の左右余白もリセット ▼ */
+body.page-id-12 {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* ============================================================
+   ▼ 中央寄せの追加保険: Cocoon・Gutenbergのその他ラッパーもリセット ▼
+   ------------------------------------------------------------
+   左右の余白バランスが崩れる原因として、上記以外にも以下の
+   ラッパー要素が auto 中央寄せを邪魔している可能性がある。
+   すべて padding/margin の左右をリセットして 100% 幅で中央寄せ。
+   ============================================================ */
+body.page-id-12 .cf,
+body.page-id-12 .body,
+body.page-id-12 .body-l,
+body.page-id-12 .body-r,
+body.page-id-12 .page,
+body.page-id-12 .page-inner,
+body.page-id-12 .post-content,
+body.page-id-12 .wp-block-group,
+body.page-id-12 .wp-block-group__inner-container,
+body.page-id-12 .wp-block-html {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+/* ▼ LP の各セクション (.woo-lp-*) を確実に画面中央へ ▼ */
+body.page-id-12 [class^="woo-lp-"]__inner,
+body.page-id-12 [class*=" woo-lp-"][class$="__inner"] {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/* ▼ セクションの背景はビューポート全幅、内側コンテンツは中央 ▼ */
+body.page-id-12 .woo-lp-fv,
+body.page-id-12 .woo-lp-future,
+body.page-id-12 .woo-lp-worry,
+body.page-id-12 .woo-lp-solution,
+body.page-id-12 .woo-lp-stats-voice,
+body.page-id-12 .woo-lp-schedule,
+body.page-id-12 .woo-lp-recruit,
+body.page-id-12 .woo-lp-owner,
+body.page-id-12 .woo-lp-faq,
+body.page-id-12 .woo-lp-flow,
+body.page-id-12 .woo-lp-final-cta {
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* ============================================================
+   ▼ 追従ヘッダーバーをスマホでも確実に表示 (Cocoon上書き対策) ▼
+   ------------------------------------------------------------
+   Cocoon のモバイル用CSSが `position: fixed` を `relative` に
+   上書きする・z-index が低く Cocoon メニュー等で隠れる・
+   親要素の transform/overflow:hidden で固定位置が壊れる
+   …といった事例への対策。
+   `body.page-id-12` スコープで強制的に固定+最前面化する。
+   ============================================================ */
+body.page-id-12 .woo-lp-sticky-header {
+  display: block !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  z-index: 9999 !important;
+  background: var(--woo-color-bg) !important;
+  border-bottom: 1px solid var(--woo-color-line) !important;
+  box-shadow: 0 4px 12px rgba(88, 57, 10, 0.08) !important;
+}
+
+/* JSが付与する表示状態 (スマホでも !important で確実に上書き) */
+body.page-id-12 .woo-lp-sticky-header.is-visible {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+  pointer-events: auto !important;
+}
+
+/* 内側 flex を強制 (Cocoonのリセットで display:block にされても上書き) */
+body.page-id-12 .woo-lp-sticky-header__inner {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* テキスト縦並び中央寄せを強制 */
+body.page-id-12 .woo-lp-sticky-header__text {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+
+    /* 未経験アイリスト採用LP：FVと不安セクションの再設計 */
+    .woo-lp-fv__dummy { width:100%; min-height:620px; background:#d6d6d6; }
+    .woo-lp-fv__image--team { display:block; width:100%; max-width:none; height:620px; object-fit:cover; object-position:center 46%; }
+    .woo-lp-fv__mobile-photo { display:none; }
+    .woo-lp-fv__mobile-visual { display:none; }
+    @media (max-width:600px) {
+      .woo-lp-fv .woo-lp-fv__content { display:none; }
+      .woo-lp-fv__mobile-visual { display:block; position:relative; width:100%; }
+      .woo-lp-fv__mobile-art { display:block; width:100%; height:auto; }
+      .woo-lp-fv__mobile-link { position:absolute; left:4%; bottom:3%; width:92%; display:block; animation:woo-fv-cta-float 3s ease-in-out infinite; }
+      .woo-lp-fv__mobile-link img { display:block; width:100%; height:auto; clip-path:inset(16% 1.5% 19% round 999px); }
+      .woo-lp-fv__mobile-link:focus-visible { outline:3px solid #4b3727; outline-offset:2px; border-radius:20px; }
+      .woo-lp-fv__mobile-link:hover, .woo-lp-fv__mobile-link:focus-visible { animation-play-state:paused; }
+    }
+    @media (prefers-reduced-motion:reduce) { .woo-lp-fv__mobile-link { animation:none; } }
+    .woo-lp-solution__placeholder { width:100%; min-height:230px; margin-bottom:22px; border-radius:var(--woo-radius); background:#d6d6d6; }
+    .woo-lp-fv__content { position:absolute; z-index:1; inset:0; width:min(1200px,100%); margin:auto; padding:clamp(38px,8vw,110px) clamp(24px,7vw,96px); display:flex; flex-direction:column; align-items:flex-start; justify-content:center; color:#4b3727; pointer-events:none; background:linear-gradient(90deg,rgba(255,253,251,.96) 0%,rgba(255,253,251,.85) 35%,rgba(255,253,251,.24) 64%,rgba(255,253,251,0) 100%); }
+    .woo-lp-fv__eyebrow,.woo-lp-worry__sub { margin:0 0 12px; color:#9a7045; font-size:.72rem; font-weight:700; letter-spacing:.16em; }
+    .woo-lp-fv__area-label { margin:0 0 13px; padding:8px 14px; border-radius:999px; background:#a66e51; color:#fffdfb; font-size:clamp(.72rem,1.3vw,.86rem); font-weight:700; letter-spacing:.12em; line-height:1; }
+    .woo-lp-fv__lead { margin:0 0 4px; font-family:var(--woo-font-display); font-size:clamp(1.05rem,2vw,1.45rem); }
+    .woo-lp-fv__content h2 { margin:0; font-family:var(--woo-font-display); font-size:clamp(2.45rem,6vw,5rem); line-height:1.22; letter-spacing:.04em; }
+    .woo-lp-fv__content h2 em { color:#a66e51; font-style:normal; }
+    .woo-lp-fv__copy { margin:18px 0 24px; font-size:clamp(.88rem,1.8vw,1.08rem); font-weight:500; line-height:1.8; }
+    .woo-lp-fv__proof { margin:14px 0 -6px; padding:8px 13px; border:1px solid rgba(166,110,81,.35); border-radius:999px; background:rgba(255,253,251,.8); color:#86563d; font-size:clamp(.75rem,1.5vw,.92rem); font-weight:700; line-height:1.4; }
+    .woo-lp-fv__cta { display:inline-flex; align-items:center; justify-content:center; min-height:68px; max-width:330px; padding:18px 22px; border-radius:999px; background:#24bd63; color:#fff; font-size:.9rem; font-weight:700; line-height:1.5; text-align:center; box-shadow:0 8px 18px rgba(25,111,57,.22); pointer-events:auto; animation:woo-fv-cta-float 3s ease-in-out infinite; }
+    @keyframes woo-fv-cta-float { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+    .woo-lp-fv__cta:hover, .woo-lp-fv__cta:focus-visible, .woo-lp-fv__cta:active { animation-play-state:paused; }
+    .woo-lp-fv__cta:focus-visible { outline:3px solid #4b3727; outline-offset:4px; }
+    @media (prefers-reduced-motion:reduce) { .woo-lp-fv__cta { animation:none; } }
+    .woo-lp-worry { padding:72px 20px; background:#f8f2ec; }
+    .woo-lp-worry__inner { max-width:760px; margin:auto; text-align:center; }
+    .woo-lp-worry h2 { margin:0 0 26px; font-family:var(--woo-font-display); font-size:clamp(1.65rem,4vw,2.3rem); color:var(--woo-color-heading); }
+    .woo-lp-worry__list { display:grid; gap:10px; margin:0; text-align:left; }
+    .woo-lp-worry__list li { padding:13px 16px 13px 42px; border:1px solid #eadace; border-radius:10px; background:#fffdfb; position:relative; font-size:.93rem; line-height:1.55; }
+    .woo-lp-worry__list li::before { content:'?'; position:absolute; left:14px; top:10px; width:21px; height:21px; border-radius:50%; background:#b78363; color:#fff; font-weight:700; line-height:21px; text-align:center; }
+    .woo-lp-worry__closing { margin:28px auto 0; max-width:650px; font-size:.96rem; line-height:1.9; }
+    .woo-lp-roadmap { padding:72px 20px; background:#fffdfb; }
+    .woo-lp-roadmap__inner { max-width:920px; margin:auto; }
+    .woo-lp-roadmap__lead { max-width:680px; margin:-6px auto 34px; text-align:center; line-height:1.9; }
+    .woo-lp-roadmap__list { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:0; padding:0; list-style:none; counter-reset:roadmap; }
+    .woo-lp-roadmap__item { position:relative; min-height:225px; padding:24px 18px 20px; border:1px solid #eadace; border-radius:12px; background:#fff; counter-increment:roadmap; }
+    .woo-lp-roadmap__item::before { content:"STEP " counter(roadmap, decimal-leading-zero); display:block; margin-bottom:12px; color:#a66e51; font-size:.7rem; font-weight:700; letter-spacing:.12em; }
+    .woo-lp-roadmap__item:not(:last-child)::after { content:"→"; position:absolute; z-index:1; top:50%; right:-13px; width:26px; height:26px; border-radius:50%; background:#b78363; color:#fff; font-weight:700; line-height:26px; text-align:center; transform:translateY(-50%); }
+    .woo-lp-roadmap__title { margin:0 0 12px; color:var(--woo-color-heading); font-family:var(--woo-font-display); font-size:1.07rem; line-height:1.5; }
+    .woo-lp-roadmap__text { margin:0; font-size:.88rem; line-height:1.75; }
+    .woo-lp-roadmap__note { max-width:700px; margin:22px auto 0; color:var(--woo-color-text-soft); font-size:.78rem; line-height:1.7; text-align:center; }
+    .woo-lp-gallery { padding:72px 20px; background:#f8f2ec; }
+    .woo-lp-gallery__inner { max-width:920px; margin:auto; }
+    .woo-lp-gallery__lead { max-width:640px; margin:-6px auto 30px; text-align:center; line-height:1.85; }
+    .woo-lp-gallery__grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0; }
+    .woo-lp-gallery__item { overflow:hidden; margin:0; border-radius:12px; background:#e7ddd5; }
+    .woo-lp-gallery__item--wide { grid-column:1 / -1; }
+    .woo-lp-gallery__image { display:block; width:100%; height:255px; object-fit:cover; object-position:center; }
+    .woo-lp-gallery__item:not(.woo-lp-gallery__item--wide) .woo-lp-gallery__image { height:245px; }
+    .woo-lp-gallery__placeholder { display:flex; align-items:center; justify-content:center; width:100%; height:255px; background:#d6d6d6; color:#777; font-size:.78rem; letter-spacing:.05em; }
+    .woo-lp-gallery__item:not(.woo-lp-gallery__item--wide) .woo-lp-gallery__placeholder { height:245px; }
+    .woo-lp-gallery__caption { padding:10px 12px 12px; color:var(--woo-color-text); font-size:.78rem; line-height:1.55; }
+    .woo-lp-salary-simulation { padding:72px 20px; background:var(--woo-color-bg); }
+    .woo-lp-salary-simulation__inner { max-width:640px; margin:auto; }
+    .woo-lp-salary-simulation__lead { margin:-6px auto 26px; text-align:center; line-height:1.85; }
+    .woo-lp-salary-simulation__placeholder { display:flex; align-items:center; justify-content:center; width:min(100%,520px); aspect-ratio:4 / 5; margin:auto; border:1px solid var(--woo-color-line); border-radius:12px; background:#d6d6d6; color:#777; font-size:.83rem; letter-spacing:.06em; text-align:center; }
+    .woo-lp-final-cta__after-line { max-width:520px; margin:18px auto 0; color:var(--woo-color-text-soft); font-size:.85rem; line-height:1.75; text-align:center; }
+    @media (min-width:1024px) { .woo-lp-fv__dummy { min-height:760px; } .woo-lp-fv__image--team { height:760px; } }
+    html, body { overflow-x:clip; }
+    .woo-lp-voice__title-part { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+    @media (min-width:701px) { .woo-lp-gallery__image,.woo-lp-gallery__placeholder { height:360px; } .woo-lp-gallery__item:not(.woo-lp-gallery__item--wide) .woo-lp-gallery__image,.woo-lp-gallery__item:not(.woo-lp-gallery__item--wide) .woo-lp-gallery__placeholder { height:310px; } }
+    @media (max-width:700px) { .woo-lp-roadmap { padding:60px 20px; } .woo-lp-roadmap__list { grid-template-columns:1fr; gap:14px; } .woo-lp-roadmap__item { min-height:0; padding:20px 18px; } .woo-lp-roadmap__item:not(:last-child)::after { top:auto; right:auto; bottom:-20px; left:50%; transform:translateX(-50%) rotate(90deg); } .woo-lp-gallery,.woo-lp-salary-simulation { padding:60px 20px; } }
+    /* スマホを基準に、コピーと写真を縦積みにする。写真を切り抜かずスタッフ全員を見せる。 */
+    @media (max-width:600px) {
+      body { padding-bottom:82px; }
+      .woo-lp__wrap { padding-right:18px; padding-left:18px; }
+      .woo-lp-fv { display:flex; flex-direction:column; background:#fffdf9; }
+      .woo-lp-fv__dummy { min-height:0; }
+      .woo-lp-fv__image--team { display:none; }
+      .woo-lp-fv__content { position:relative; inset:auto; width:100%; margin:0; padding:32px 20px 25px; align-items:flex-start; justify-content:flex-start; color:#4b3727; pointer-events:auto; background:#fffdf9; }
+      .woo-lp-fv__eyebrow { margin-bottom:10px; font-size:.75rem; }
+      .woo-lp-fv__area-label { margin-bottom:12px; max-width:100%; font-size:.8rem; line-height:1.65; letter-spacing:.04em; text-align:center; }
+      .woo-lp-fv__content h2 { font-size:clamp(2.12rem,10.2vw,2.48rem); line-height:1.28; }
+      .woo-lp-fv__copy { max-width:none; margin:13px 0 16px; font-size:.88rem; }
+      .woo-lp-fv__mobile-photo { display:block; width:100%; height:auto; margin:0 0 18px; border-radius:12px; }
+      .woo-lp-fv__proof { margin:0 0 13px; font-size:.74rem; }
+      .woo-lp-fv__cta { width:100%; max-width:none; justify-content:center; min-height:64px; padding:18px 16px; font-size:.85rem; }
+    }
+    @media (min-width:601px) and (max-width:767px) { body { padding-bottom:82px; } }
+    @media (min-width:768px) { body { padding-bottom:0; } .woo-lp__wrap { padding-right:28px; padding-left:28px; } }
+    /* Refined LINE CTA: readable live text, restrained depth and motion. */
+    .woo-lp-fv__cta, .woo-lp-cta-line, .woo-lp-fv__mobile-link {
+      background:linear-gradient(180deg,#278b69 0%,#197455 52%,#146347 100%); color:#fff; border:1px solid #1b7053;
+      border-radius:14px; box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.12),0 5px 0 #0c4934,0 9px 16px rgba(28,70,52,.24);
+      text-shadow:0 1px 1px rgba(0,0,0,.16);
+      text-decoration:none; animation:none; letter-spacing:.025em;
+      transition:background-color .2s ease,transform .2s ease,box-shadow .2s ease;
+    }
+    .woo-lp-fv__cta:hover, .woo-lp-cta-line:hover, .woo-lp-fv__mobile-link:hover {
+      background:linear-gradient(180deg,#2d9874 0%,#1c7e5d 52%,#176b4e 100%); color:#fff; transform:translateY(-1px); box-shadow:inset 0 2px 0 rgba(255,255,255,.34),0 6px 0 #0c4934,0 11px 19px rgba(28,70,52,.26);
+    }
+    .woo-lp-fv__cta:active, .woo-lp-cta-line:active, .woo-lp-fv__mobile-link:active {
+      transform:translateY(4px); box-shadow:inset 0 1px 3px rgba(0,0,0,.12),0 1px 0 #0c4934,0 3px 7px rgba(28,70,52,.18);
+    }
+    .woo-lp-fv__cta:focus-visible, .woo-lp-cta-line:focus-visible, .woo-lp-fv__mobile-link:focus-visible {
+      outline:3px solid #a66e51; outline-offset:4px;
+    }
+    .woo-lp-cta-line .woo-lp-cta-line__icon { width:32px; height:32px; }
+    .woo-lp-cta-line__sub { font-size:.72rem; font-weight:400; }
+    .woo-lp-fv__mobile-link { display:flex; align-items:center; justify-content:center; gap:12px; min-height:72px; padding:12px 14px; text-align:left; }
+    .woo-lp-fv__mobile-link .woo-lp-fv__line-icon { width:32px; height:32px; flex-shrink:0; clip-path:none; }
+    .woo-lp-fv__entry-copy { display:flex; flex-direction:column; gap:3px; }
+    .woo-lp-fv__entry-copy small { font-size:10px; letter-spacing:.08em; font-weight:400; }
+    .woo-lp-fv__entry-copy strong { font-size:15px; line-height:1.5; font-weight:700; }
+    .woo-lp-fv__entry-arrow { font-size:20px; margin-left:auto; }
+    @media (max-width:600px) { .woo-lp-fv__mobile-link { bottom:5%; } }
+    @media (prefers-reduced-motion:reduce) {
+      .woo-lp-fv__cta, .woo-lp-cta-line, .woo-lp-fv__mobile-link { transition:none; }
+      .woo-lp-fv__cta:hover, .woo-lp-cta-line:hover, .woo-lp-fv__mobile-link:hover { transform:none; }
+    }
+  </style><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="noindex,nofollow" name="robots"/><title>防府市｜脱毛スタッフ正社員求人｜くつろぎサロン woo</title><meta content="脱毛スタッフとして美容サロンスタッフデビュー。美容師免許なしで応募可能。働きながら将来アイリストも目指せる、くつろぎサロン wooの正社員求人。" name="description"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&amp;family=Shippori+Mincho:wght@500;600&amp;display=swap" rel="stylesheet"/><style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:30px}body{margin:0;background:#f3ebe2;color:#5a4a30;font-family:"Zen Maru Gothic",sans-serif;font-size:16px;line-height:1.95}main{max-width:600px;margin:auto;background:#fff;box-shadow:0 0 80px #58390a0a}.brand{padding:18px 24px;border-bottom:1px solid #ece3cf;display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.07em}.brand strong{font-family:"Shippori Mincho",serif;font-size:23px;color:#58390a}.section{padding:64px 30px}.section:nth-of-type(even){background:#faf6ea}header{margin-bottom:30px}.eyebrow{font-family:Georgia,serif;letter-spacing:.19em;font-size:12px;color:#987525;margin:0 0 12px}h1,h2,h3{color:#58390a}h1,h2{font-family:"Shippori Mincho",serif;font-weight:500;line-height:1.65}h2{font-size:27px;margin:0}h3{font-size:18px;margin:0 0 12px;line-height:1.7}p{margin:0 0 24px}.photo{width:100%;height:auto;display:block;border-radius:3px;margin:30px 0 14px}.section-0{padding:0!important;background:#fffaf0!important}.hero-copy{padding:35px 28px 20px}.recruit-tag{font-size:13px;border-top:1px solid #d9c797;border-bottom:1px solid #d9c797;padding:9px 0;margin:0 0 22px;letter-spacing:.05em}h1{font-size:23px;margin:0 0 23px;letter-spacing:.015em}h1 span{display:block;font-size:30px;margin-top:18px}h1 em{font-style:normal;background:linear-gradient(transparent 72%,#ecdca8 72%)}.section-0>.photo{margin:0;border-radius:0;max-height:310px;object-fit:cover}.hero-bottom{padding:28px}.hero-copy>p:last-child{font-size:15px;margin-bottom:0}.checks{list-style:none;padding:0;margin:0 0 28px}.checks li{position:relative;padding:12px 0 12px 26px;border-bottom:1px solid #ece3cf;line-height:1.8}.checks li:before{content:'✓';position:absolute;left:0;color:#987525}.cta{background:#06a84b;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff!important;border-radius:6px;text-decoration:none;font-weight:700;font-size:16px;padding:19px 10px;line-height:1.5;box-shadow:0 6px 15px #008c2620;min-height:62px}.cta img{object-fit:contain}.cta:hover{background:#078d40}.cta-note{font-size:12px;text-align:center;margin:10px 0 0}.note{font-size:13px;line-height:1.85;color:#75674f;margin-top:20px}.card{padding:25px 22px;background:white;border:1px solid #ece3cf;border-radius:5px;margin:18px 0}.card p{margin:0}.section:nth-of-type(odd) .card{background:#faf6ea}.step{border-left:3px solid #cdac4e}.owner-photo{width:180px;margin:0 auto 30px}.owner-photo img{aspect-ratio:3/4;object-fit:cover}details{padding:20px 0;border-bottom:1px solid #ddcfb8}summary{cursor:pointer;font-weight:700;color:#58390a;line-height:1.8;padding-right:12px}details p{margin:20px 0 0;font-size:15px}.section-13{text-align:center;padding-bottom:50px}.section-13 .cta{margin-top:28px}.side{position:fixed;top:50%;left:calc(50% - 510px);transform:translateY(-50%);width:180px}.side .brand-side{font-family:"Shippori Mincho",serif;font-size:27px;color:#58390a;margin-bottom:20px}.side a{display:block;color:#75674f;text-decoration:none;font-size:13px;padding:9px 0;border-bottom:1px solid #dbcfb7}.side small{font-size:11px;letter-spacing:.14em}.right{position:fixed;top:50%;left:calc(50% + 340px);transform:translateY(-50%);width:190px;font-size:14px}.right .cta{font-size:14px;padding:18px 8px}.right p{font-family:"Shippori Mincho",serif;font-size:20px;color:#58390a}.sticky{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,600px);padding:10px 16px;background:#fffef8f5;box-shadow:0 -2px 12px #58390a14;z-index:20}.sticky .cta{min-height:52px;padding:13px 8px}.sticky .cta-note{display:none}footer{text-align:center;font-size:12px;padding:30px 20px 110px;background:#faf6ea}a:focus-visible,summary:focus-visible{outline:3px solid #9b7624;outline-offset:5px}@media(max-width:1100px){.side,.right{display:none}}@media(max-width:380px){.section{padding:50px 22px}.hero-copy{padding:28px 22px 20px}h1{font-size:21px}h1 span{font-size:27px}h2{font-size:25px}.hero-bottom{padding:24px 22px}.cta{font-size:15px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+ .brand{gap:10px;padding:15px 18px}.brand strong{white-space:nowrap;font-size:19px}.brand>span{white-space:nowrap;font-size:10px}.side .brand-side{font-size:23px;white-space:nowrap}.right .cta-note{font-family:inherit;font-size:12px;line-height:1.8;color:#75674f}  .generated-fv{display:block;width:100%;height:auto}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0} </style><style>
+main .editorial-figure{margin:24px 0} main .editorial-figure .support-photo{margin-bottom:8px} main .editorial-figure figcaption{font-size:11px;color:#75674f;text-align:right} main .woo-lp-roadmap__item .support-photo{margin-top:18px}
+
+main .benefit-feature{padding:30px 0;margin:20px 0;border:0;border-bottom:1px solid #e4d8c5;background:transparent} main .benefit-feature:last-child{border-bottom:0;margin-bottom:0} main .benefit-feature h3{font-family:'Shippori Mincho',serif;font-size:24px;line-height:1.7;margin:0 0 20px} main .benefit-feature h3 strong{font-size:52px;color:#9a5c32;font-weight:500;line-height:1.7} main .benefit-feature h3 .benefit-word{font-size:36px} main .benefit-kicker{font-size:12px;letter-spacing:.15em;color:#987525;margin:0 0 14px} main .benefit-feature>p:last-child{margin-bottom:0}
+
+main .step{border-left:0!important} main .support-story{border:0!important;background:transparent!important;box-shadow:none;border-radius:0;padding:0;margin:0 0 52px} main .support-story:last-child{margin-bottom:0} main .support-story h3{font-family:'Shippori Mincho',serif;font-size:23px;line-height:1.65;margin:0 0 22px} main .support-photo{display:block;width:100%;height:auto;max-height:none;border-radius:0;margin:0 0 22px} main .support-story p{margin:0;line-height:1.95} main .woo-lp-flow__card{border-left:0!important} main .woo-lp-owner__message{border-left:0!important}
+
+main .woo-lp-recruit,main .woo-lp-roadmap,main .woo-lp-flow,main .woo-lp-faq,main .woo-lp-owner{width:100%;min-width:0}
+main [class$="__inner"]{max-width:100%;box-sizing:border-box}
+main .woo-lp-roadmap__list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:20px!important} main .woo-lp-roadmap__item{width:100%!important;min-width:0;min-height:0!important;padding:24px!important} main .woo-lp-roadmap__title{font-size:20px;line-height:1.7} main .woo-lp-roadmap__text{font-size:16px;line-height:1.9} main .woo-lp-roadmap__item:not(:last-child)::after{display:none} main .woo-lp-info-table{width:100%;table-layout:fixed}
+main .woo-lp-info-table td{overflow-wrap:anywhere}
+main .woo-lp-section-header__heading{font-size:27px;line-height:1.65}
+main .woo-lp-benefit-cat__list{display:flex;flex-wrap:wrap;gap:8px}
+main .woo-lp-owner__image{max-width:100%;height:auto}
+@media(max-width:600px){main #benefits .woo-lp-section-header__heading{font-size:23px} main .woo-lp-recruit__inner,main .woo-lp-faq__inner,main .woo-lp-owner__inner,main .woo-lp-flow__inner,main .woo-lp-roadmap__inner{padding-left:22px;padding-right:22px}}
+</style><style>.sticky[hidden]{display:none!important}</style></head><body><aside class="side"><small>SALON STAFF RECRUIT</small><div class="brand-side">くつろぎサロン<br/>woo</div><a href="#future">wooで働く</a><a href="#roadmap">将来のキャリア</a><a href="#requirements">募集要項</a><a href="#owner">オーナーの想い</a><a href="#faq">よくあるご質問</a></aside><aside class="right"><p>美容の仕事を、<br/>ここから。</p><a class="cta" href="https://s.lmes.jp/landing-qr/2011718271-5lMzvzLp?uLand=BXE6qd" rel="noopener" target="_blank"><img alt="" height="28" src="assets/images/line-me.webp" width="28"/>LINEで見学・応募を相談する</a><p class="cta-note">「脱毛スタッフの求人について」とご連絡ください</p></aside><main><div class="brand"><strong>くつろぎサロン woo</strong><span>脱毛スタッフ採用</span></div><section class="section section-0" id="fv"><h1 class="sr-only">脱毛スタッフとして、美容サロンスタッフデビュー。働きながら、将来はアイリストも目指しませんか？</h1><img alt="山口県防府市・脱毛スタッフ正社員募集。脱毛スタッフとして美容サロンスタッフデビュー。働きながら将来はアイリストも目指しませんか。美容師免許なしで応募可能。正社員はスクーリング日を出勤扱い。学費自己負担。" class="generated-fv" decoding="async" fetchpriority="high" height="1536" src="assets/images/fv-generated-v1.png" width="1024"/><div class="hero-bottom"><a class="cta" href="https://s.lmes.jp/landing-qr/2011718271-5lMzvzLp?uLand=BXE6qd" rel="noopener" target="_blank"><img alt="" height="28" src="assets/images/line-me.webp" width="28"/>LINEで見学・応募を相談する</a><p class="cta-note">「脱毛スタッフの求人について」とご連絡ください</p><p class="note">アイリストとしての施術は、美容師免許取得後に必要な技術を身につけてから担当します。</p></div></section><section class="section section-1" id="future"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">YOUR FIRST STEP</p><h2 class="woo-lp-section-header__heading">wooの脱毛スタッフという働き方</h2></header><p>丁寧な接客も、美容への興味も。<br/>脱毛サロンの仕事で活かしませんか。</p><p>wooの脱毛スタッフが担当するのは、<br/>光脱毛やワックス脱毛など、顔・身体の脱毛に関わる施術と接客です。<br/>女性・男性、どちらのお客様への施術もあります。</p><figure class="editorial-figure"><img alt="仕事内容：女性のお客様へのCLEAR/SPを使った脚の脱毛施術イメージ" class="support-photo" decoding="async" height="1086" loading="lazy" src="assets/images/datsumo-treatment-v2.png" width="1448"/><figcaption>AI生成イメージ</figcaption></figure><p>大切なのは、お客様のお話をよく聞き、<br/>一人ひとりに親身になって、丁寧に対応すること。<br/>美容に関わる技術を学びながら、お客様に向き合う仕事です。</p><article class="card"><h3>美容師免許がなくても応募できます</h3><p>美容の仕事に興味がある方へ。脱毛スタッフとして働く道があります。</p></article><article class="card"><h3>技術と成果を、収入につなげられる</h3><p>基本給に加え、売上に応じた歩合制度があります。</p></article><article class="card"><h3>集客はサロンが担当</h3><p>スタッフ個人でお客様を集めたり、集客のための営業をしたりする必要はありません。</p></article></section><section class="section section-2" id="worry"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">IS THIS YOU?</p><h2 class="woo-lp-section-header__heading">こんな仕事を探していませんか？</h2></header><ul class="checks"><li>美容が好きで、お客様のキレイに関わる仕事がしたい</li><li>美容師免許はないけれど、美容の現場で働きたい</li><li>脱毛の技術を身につけ、接客の仕事を続けていきたい</li><li>お客様一人ひとりに、落ち着いて丁寧に向き合いたい</li><li>正社員としてしっかり働き、成果を収入にもつなげたい</li></ul><p>話の上手さや元気のよさだけではなく、<br/>相手の気持ちを考え、真面目に仕事に取り組む姿勢を大切にしています。</p><p>まずは、脱毛スタッフの仕事内容と、サロンの雰囲気を知ることから。<br/>見学で、あなたが大切にしたい働き方をお聞かせください。</p><a class="cta" href="https://s.lmes.jp/landing-qr/2011718271-5lMzvzLp?uLand=BXE6qd" rel="noopener" target="_blank"><img alt="" height="28" src="assets/images/line-me.webp" width="28"/>LINEで見学・応募を相談する</a><p class="cta-note">「脱毛スタッフの求人について」とご連絡ください</p></section><section class="woo-lp-roadmap" id="roadmap">
+<div class="woo-lp-roadmap__inner">
+<header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">YOUR CAREER</p><h2 class="woo-lp-section-header__heading">脱毛の技術を身につけ、<br/>その先のキャリアへ</h2></header>
+<p class="woo-lp-roadmap__lead">脱毛スタッフとして経験を積んだ先に、 希望する方には、アイリストを目指す選択肢もあります。</p>
+<ol class="woo-lp-roadmap__list">
+<li class="woo-lp-roadmap__item">
+<h3 class="woo-lp-roadmap__title">仕事内容と働き方を知る</h3>
+<p class="woo-lp-roadmap__text">見学・相談で、脱毛スタッフの仕事や募集条件をご説明します。<br/>通信課程への進学を考えている方は、通学との両立についてもご相談ください。</p>
+</li>
+<li class="woo-lp-roadmap__item">
+<h3 class="woo-lp-roadmap__title">脱毛スタッフとして働く</h3><figure class="editorial-figure"><img alt="技術を学ぶ：先輩の脱毛施術を見て学ぶ女性スタッフのイメージ" class="support-photo" decoding="async" height="1086" loading="lazy" src="assets/images/datsumo-training-v2.png" width="1448"/><figcaption>AI生成イメージ</figcaption></figure>
+<p class="woo-lp-roadmap__text">光脱毛やワックス脱毛など、脱毛に関わる技術と接客を学びます。<br/>女性のお客様だけでなく、男性のお客様の施術もある仕事です。<br/>一つひとつ仕事を覚え、美容の現場で経験を積んでいきます。</p>
+</li>
+<li class="woo-lp-roadmap__item">
+<h3 class="woo-lp-roadmap__title">働きながら、美容師免許の取得を目指す</h3>
+<p class="woo-lp-roadmap__text">通信課程で学びながら、脱毛スタッフとして勤務を続けます。<br/>正社員は、学校のスクーリング日を出勤扱いに。<br/>分からないことは、美容師免許を持つオーナーや先輩にも相談できます。</p>
+</li>
+<li class="woo-lp-roadmap__item">
+<h3 class="woo-lp-roadmap__title">免許取得後、アイリストという選択肢へ</h3>
+<p class="woo-lp-roadmap__text">美容師免許取得後は、必要な技術を学び、アイリストとしてのキャリアを目指せます。<br/>脱毛の仕事で身につけた接客経験も、次の一歩につながります。</p>
+</li>
+</ol>
+<p class="woo-lp-roadmap__note">※学費は自己負担です。入学・学習・受験などの条件は学校によって異なります。資格取得やアイリストへの転向を保証するものではありません。</p>
+</div>
+</section><section class="section section-4" id="reasons"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">SUPPORT</p><h2 class="woo-lp-section-header__heading">働きながら学ぶあなたを支える、<br/>3つの環境</h2></header><article class="support-story"><h3>スクーリング日を、出勤扱いに</h3><img alt="通信課程のスクーリングに向かう社会人のイメージ（AI生成）" class="support-photo" decoding="async" height="1086" loading="lazy" src="assets/images/schooling-v1.png" width="1448"/><p>正社員が美容師免許取得を目指して通信課程に通う場合、スクーリング日は出勤扱いにします。<br/>仕事と通学を両立しながら、次のキャリアに向けて学べる環境です。</p></article><article class="support-story"><h3>同じ道を知るオーナーと、相談できる先輩</h3><img alt="先輩とノートを見ながら学習の相談をするイメージ（AI生成）" class="support-photo" decoding="async" height="1086" loading="lazy" src="assets/images/mentoring-v1.png" width="1448"/><p>オーナー自身も、通信課程で美容師免許を取得しています。<br/>現在も、脱毛スタッフとして働きながら通信課程で学ぶスタッフが在籍。<br/>課題や技術で分からないことは、オーナーや美容師免許を持つ先輩にも相談できます。</p></article><article class="support-story"><h3>集客はサロンが担当。お客様との時間に向き合える</h3><img alt="予約のお客様を受付で迎えるスタッフのイメージ（AI生成）" class="support-photo" decoding="async" height="1086" loading="lazy" src="assets/images/reception-v1.png" width="1448"/><p>長く通ってくださるお客様に支えられてきたサロンです。<br/>スタッフ個人でお客様を集めたり、集客のための営業をしたりする必要はありません。<br/>目の前のお客様への丁寧な接客と、技術を身につけることに取り組めます。</p></article><p class="note">本文中の学習・接客・脱毛施術・家族紹介の写真はAI生成イメージです。実際のスタッフや通学校、施術の記録ではありません。</p></section><section class="section section-5" id="benefits"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">BENEFITS</p><h2 class="woo-lp-section-header__heading">働く自分も、家族も。<br/>美容を楽しめる福利厚生。</h2></header>
+<p>お客様のキレイを支える毎日に、<br/>自分自身も美容を楽しめるうれしさを。</p>
+<article class="benefit-feature"><p class="benefit-kicker">STAFF BEAUTY</p><h3>空き時間のスタッフ同士の施術が<br/><strong>無料</strong></h3><figure class="editorial-figure"><img alt="スタッフ特典：女性スタッフ同士の無料施術イメージ" class="support-photo" decoding="async" height="1086" loading="lazy" src="assets/images/datsumo-staff-care-v2.png" width="1448"/><figcaption>AI生成イメージ</figcaption></figure><p>脱毛だけでなく、まつ毛・眉毛のメニューも対象。空き時間を使ったスタッフ同士の施術で、自分自身のキレイも楽しめます。</p></article>
+<article class="benefit-feature"><p class="benefit-kicker">FAMILY CARE</p><h3>同居家族への施術も<br/><strong>無料</strong></h3><figure class="editorial-figure"><img alt="同居家族の特典：サロンで成人の家族を迎えるイメージ" class="support-photo" decoding="async" height="1086" loading="lazy" src="assets/images/family-v1.png" width="1448"/><figcaption>AI生成イメージ</figcaption></figure><p>一緒に暮らすご家族も対象です。家族への施術は、スタッフ自身の休日に行う条件です。</p></article>
+<article class="benefit-feature"><p class="benefit-kicker">CAREER SUPPORT</p><h3>正社員のスクーリング日は<br/><strong class="benefit-word">出勤扱い</strong></h3><p>美容師免許の取得を目指す方へ。働きながら通信課程で学ぶためのサポートがあります。</p><p class="note">学費は自己負担です。通学予定と勤務の調整は、面談でご相談ください。</p></article></section><section class="section section-6" id="numbers-voice"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">WORK &amp; LEARN</p><h2 class="woo-lp-section-header__heading">実際に、働きながら<br/>学ぶスタッフがいます</h2></header><p>「働きながら目指す」を、実践している先輩がいます。</p><p>wooには、脱毛スタッフとして働きながら、<br/>美容師免許取得に向けて通信課程で学んでいるスタッフがいます。</p><p>美容の仕事を続けながら、次の目標に向かって学ぶ。<br/>そんな選択肢があることを、まずは知っていただきたいと思っています。</p><img alt="くつろぎサロン wooのスタッフ" class="photo" decoding="async" height="4284" loading="lazy" src="assets/images/staff-team.webp" width="5712"/></section><section class="section section-7" id="schedule"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">LIFE &amp; LEARNING</p><h2 class="woo-lp-section-header__heading">仕事をする日も、<br/>学校で学ぶ日も。</h2></header><p>仕事をする日も、学校で学ぶ日も。<br/>目標に向けて、一歩ずつ。</p><article class="card"><h3>サロンで働く日</h3><p>脱毛スタッフとして、お客様への接客・施術を担当します。<br/>日々の仕事を通して、美容の技術と接客経験を積んでいきます。</p></article><article class="card"><h3>スクーリングがある日</h3><p>学校で授業や実技を学びます。<br/>正社員のスクーリング日は出勤扱いです。</p></article><article class="card"><h3>通信課程の課題に取り組む時間</h3><p>学校のカリキュラムに沿って、自分でも学習を進めます。<br/>分からないところは、職場で相談することもできます。</p></article><p class="note">※両立の考え方を示したもので、在籍スタッフの実際の時間割ではありません。通学日数や課題量は学校・学年などによって異なります。</p><a class="cta" href="https://s.lmes.jp/landing-qr/2011718271-5lMzvzLp?uLand=BXE6qd" rel="noopener" target="_blank"><img alt="" height="28" src="assets/images/line-me.webp" width="28"/>LINEで見学・応募を相談する</a><p class="cta-note">「脱毛スタッフの求人について」とご連絡ください</p></section><section class="woo-lp-recruit" id="requirements">
+<div class="woo-lp-recruit__inner">
+<header class="woo-lp-section-header">
+<span class="woo-lp-section-header__sub">Job Details</span>
+<!-- ACF: recruit_section_heading -->
+<h2 class="woo-lp-section-header__heading">募集要項</h2>
+<p style="margin-top:12px; color:var(--woo-color-heading); font-weight:700; line-height:1.7;">脱毛スタッフ・フルタイム正社員募集</p>
+</header>
+<!-- ACF: recruit_terms_table (Phase 3 ではリピーターフィールド化) -->
+<table class="woo-lp-info-table">
+<tbody>
+<tr>
+<th scope="row">職種</th>
+<td>脱毛スタッフ</td>
+</tr>
+<tr>
+<th scope="row">雇用形態</th>
+<td>正社員（フルタイム）<br/>土日を含む勤務ができる方を募集しています。</td>
+</tr>
+<tr>
+<th scope="row">応募資格</th>
+<td>美容師免許をお持ちでない方も応募可能です。<br/>お客様への丁寧な接客を大切にできる方。土日を含むフルタイム勤務ができる方を募集しています。</td>
+</tr>
+<tr>
+<th scope="row">給与</th>
+<td>
+<strong>研修期間は一律200,000円</strong><br/><br/>
+              【研修終了後】<br/>
+              ・週5日勤務／土日を月4日出勤 <strong>月給21万円〜</strong><br/>
+              ・週5日勤務／土日を月5日以上出勤 <strong>月給23.5万円〜</strong>
+<p class="woo-lp-info-table__notes">
+                ※各種手当別途支給<br/>
+                ※歩合給は売上に応じて別途上乗せ<br/>
+                ※土日の出勤日数・勤務時間は、ご家庭や希望の働き方に合わせてご相談ください。給与条件は見学・面談時に丁寧にご説明します。
+              </p>
+</td>
+</tr>
+<tr>
+<th scope="row">勤務時間</th>
+<td>フルタイム勤務。具体的な勤務時間は、見学・面談時にご確認ください。</td>
+</tr>
+<tr>
+<th scope="row">休日・休暇</th>
+<td>休日・休暇の詳細は、見学・面談時にご確認ください。</td>
+</tr>
+<tr>
+<th scope="row">福利厚生</th>
+<td class="woo-lp-info-table__benefits"><div class="woo-lp-benefit-cat"><div class="woo-lp-benefit-cat__heading"><span aria-hidden="true" class="woo-lp-benefit-cat__mark">◆</span>美容を楽しめるスタッフ特典</div><ul class="woo-lp-benefit-cat__list"><li>空き時間のスタッフ同士の施術は無料</li><li>脱毛・まつ毛・眉毛メニューが対象</li><li>同居家族の施術無料（スタッフ自身の休日に施術）</li></ul></div><div class="woo-lp-benefit-cat"><div class="woo-lp-benefit-cat__heading"><span aria-hidden="true" class="woo-lp-benefit-cat__mark">◆</span>資格取得に向けたサポート</div><ul class="woo-lp-benefit-cat__list"><li>正社員のスクーリング日は出勤扱い</li><li>オーナーや先輩に相談できる環境</li><li>学費は自己負担</li></ul></div></td>
+</tr>
+<tr><th scope="row">仕事内容</th><td>光脱毛・ワックス脱毛など、顔・身体の脱毛に関わる施術と接客。女性・男性どちらのお客様への施術もあります。</td></tr><tr><th scope="row">勤務地</th><td>山口県防府市・くつろぎサロン woo<br/>配属店舗などの詳細は、見学・面談時にご説明します。</td></tr></tbody>
+</table>
+</div>
+</section><section class="section section-9" id="salary-simulation"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">SALARY</p><h2 class="woo-lp-section-header__heading">技術と成果を、収入へ。</h2></header><p>脱毛スタッフも、アイリストと同じ給与体系。<br/>身につけた技術と成果が、収入につながります。</p><p>脱毛スタッフにも、売上に応じた歩合制度があります。<br/>美容の仕事を学び、経験を積んでいくこと。<br/>そして、その頑張りを収入につなげていくこと。<br/>どちらも大切にして働ける環境です。</p></section><section class="woo-lp-owner" id="owner">
+<div class="woo-lp-owner__inner">
+<header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">OWNER MESSAGE</p><h2 class="woo-lp-section-header__heading">オーナーメッセージ</h2></header>
+<article class="woo-lp-owner__message">
+<!-- 装飾の「」(引用感を出すため) -->
+<span aria-hidden="true" class="woo-lp-owner__quote woo-lp-owner__quote--open">「</span>
+<!-- ACF: owner_message_title -->
+<h3 class="woo-lp-owner__title">「いつか美容の仕事をしてみたい」その気持ちを、次の一歩に。</h3>
+<!-- ACF: owner_message_profile -->
+<div class="woo-lp-owner__profile">
+<p class="woo-lp-owner__name"><span class="woo-lp-owner__name-part">くつろぎサロン woo オーナー</span> <span class="woo-lp-owner__name-part">吉本 由紀</span></p>
+<p class="woo-lp-owner__meta">通信課程で美容師免許を取得</p>
+</div>
+<!-- ACF: owner_image -->
+<img alt="くつろぎサロン woo オーナー・吉本 由紀さんのお写真" class="woo-lp-owner__image" decoding="async" height="1448" src="assets/images/owner-yoshimoto.webp" width="1086"/>
+<!-- ACF: owner_message_body -->
+<!-- CLIENT CHECK: 未経験者向けの仮原稿です。研修内容・育成実績の表現は公開前にご確認ください。 -->
+<div class="woo-lp-owner__body"><p>美容の仕事に興味はあるけれど、美容師免許を持っていない。<br/>アイリストに憧れているけれど、今から仕事を辞めて学校へ通うのは難しい。<br/>そんな方に、wooでの働き方を知っていただきたいと思っています。</p><p>私自身、通信課程で美容師免許を取得しました。<br/>今も、脱毛スタッフとして働きながら通信課程で学ぶスタッフがいます。<br/>資格がない今からでも、美容の現場で働き、将来の目標に向けて進む道があります。</p><p>私たちが一緒に働きたいのは、お客様に丁寧に向き合える方です。<br/>上手に話すことよりも、お客様のお話をよく聞くこと。<br/>相手の気持ちを考え、真面目に仕事に取り組むことを大切にしています。</p><p>まずは、脱毛スタッフの仕事を知ることから。<br/>働きながら学ぶことへの不安も、見学や面談でお聞かせください。<br/>これからどんな美容の仕事をしていきたいか、一緒にお話ししましょう。</p></div>
+<span aria-hidden="true" class="woo-lp-owner__quote woo-lp-owner__quote--close">」</span>
+</article>
+</div>
+</section><section class="woo-lp-faq" id="faq">
+<div class="woo-lp-faq__inner">
+<header class="woo-lp-section-header">
+<span class="woo-lp-section-header__sub">FAQ</span>
+<!-- ACF: faq_section_heading -->
+<h2 class="woo-lp-section-header__heading">よくあるご質問</h2>
+</header>
+<div class="woo-lp-faq__list"><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">美容師免許がなくても応募できますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">はい。今回募集しているのは脱毛スタッフです。美容師免許をお持ちでない方も応募できます。将来アイリストを目指したい方は、働きながら通信課程で美容師免許取得を目指す道もあります。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">入社したら、美容学校に必ず通う必要がありますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">いいえ、美容学校への通学は任意です。脱毛スタッフとして働くうえで、通学を必須条件にはしていません。将来アイリストを目指したい方は、通信課程で美容師免許の取得を目指すこともできます。進学の希望や時期は、見学・面談でご相談ください。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">学費はサロンが負担してくれますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">学費は自己負担です。正社員が通信課程で美容師免許取得を目指す場合は、スクーリング日を出勤扱いにします。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">仕事と学校を両立できるか不安です。</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">現在も、脱毛スタッフとして働きながら通信課程で学ぶスタッフがいます。オーナーも通信課程での資格取得経験があります。学校の予定や学習について気になることを、まずはご相談ください。必要な学習時間や通学日数は、学校や学年などにより異なります。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">どんなお客様・メニューを担当しますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">女性・男性のお客様に、光脱毛やワックス脱毛などのメニューを提供しています。顔・身体の脱毛に関わる仕事です。具体的な担当メニューや施術範囲は、見学・面談時にご説明します。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">自分で集客する必要はありますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">スタッフ個人での集客や、集客のための営業はありません。集客はサロンが担当します。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">パートや時短での応募もできますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">今回は、土日を含めてフルタイムで勤務できる正社員を募集しています。勤務条件の詳細は、募集要項とあわせてご確認ください。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">脱毛スタッフにも歩合給はありますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">はい。アイリストと同じ給与体系で、売上に応じた歩合制度があります。具体的な条件は見学・面談でご説明します。</p>
+</div>
+</details><details class="woo-lp-faq__item" name="faq">
+<summary class="woo-lp-faq__question">
+<span class="woo-lp-faq__mark">Q.</span>
+<!-- ACF: faq_01_question -->
+<span class="woo-lp-faq__text">応募する前に見学できますか？</span>
+<span aria-hidden="true" class="woo-lp-faq__icon"></span>
+</summary>
+<div class="woo-lp-faq__answer">
+<span class="woo-lp-faq__mark">A.</span>
+<!-- ACF: faq_01_answer -->
+<p class="woo-lp-faq__text">はい。まずは仕事内容やサロンの雰囲気を知りたいという方も、LINEからご相談ください。</p>
+</div>
+</details></div>
+</div>
+</section><section class="woo-lp-flow" id="flow">
+<div class="woo-lp-flow__inner">
+<header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">APPLICATION FLOW</p><h2 class="woo-lp-section-header__heading">相談・応募から入社まで</h2></header>
+<!-- リードテキスト (「いきなり応募は…」という不安を解消) -->
+<p class="woo-lp-flow__lead">仕事内容と働き方を確認しながら、一歩ずつ進めます。</p>
+<!-- タイムライン (ol で順序を意味づけ) -->
+<ol class="woo-lp-flow__list">
+<!-- CLIENT CHECK: LINEでの動画配信と無料施術会・Zoom相談の受付運用を確認してください。 -->
+<!-- STEP 1: 求人説明動画 -->
+<li class="woo-lp-flow__step">
+<span aria-hidden="true" class="woo-lp-flow__badge">01</span>
+<div class="woo-lp-flow__card">
+<!-- ACF: flow_step_01_heading -->
+<h3 class="woo-lp-flow__heading">LINEから相談する</h3>
+<!-- ACF: flow_step_01_body -->
+<p class="woo-lp-flow__body">「脱毛スタッフの求人について」とご連絡ください。<br/>仕事内容や募集条件など、応募前のご質問も受け付けています。</p>
+</div>
+</li>
+<!-- STEP 2: 店舗無料施術会・Zoom相談 -->
+<li class="woo-lp-flow__step">
+<span aria-hidden="true" class="woo-lp-flow__badge">02</span>
+<div class="woo-lp-flow__card">
+<!-- ACF: flow_step_02_heading -->
+<h3 class="woo-lp-flow__heading">サロンを見学する</h3>
+<!-- ACF: flow_step_02_body -->
+<p class="woo-lp-flow__body">実際の職場を見ながら、仕事内容や働き方をご説明します。<br/>通信課程への進学を考えている方は、仕事との両立についてもお話ししましょう。</p>
+</div>
+</li>
+<!-- STEP 3: 応募について話す -->
+<li class="woo-lp-flow__step">
+<span aria-hidden="true" class="woo-lp-flow__badge">03</span>
+<div class="woo-lp-flow__card">
+<!-- ACF: flow_step_03_heading -->
+<h3 class="woo-lp-flow__heading">応募・面談</h3>
+<!-- ACF: flow_step_03_body -->
+<p class="woo-lp-flow__body">今までのお仕事や、これから挑戦したいことをお聞かせください。<br/>勤務条件や仕事内容を確認し、お互いに納得できるかを話し合います。</p>
+</div>
+</li>
+<!-- STEP 4: 採用決定・研修スタート -->
+<li class="woo-lp-flow__step">
+<span aria-hidden="true" class="woo-lp-flow__badge">04</span>
+<div class="woo-lp-flow__card">
+<!-- ACF: flow_step_04_heading -->
+<h3 class="woo-lp-flow__heading">採用決定・勤務スタート</h3>
+<!-- ACF: flow_step_04_body -->
+<p class="woo-lp-flow__body">入社日を相談し、脱毛スタッフとしての仕事を学ぶところから始めます。<br/>一つひとつ経験を積み、将来の目標につなげていきましょう。</p>
+</div>
+</li>
+</ol>
+</div>
+</section><section class="section section-13" id="final-cta"><header class="woo-lp-section-header"><p class="woo-lp-section-header__sub">TAKE THE FIRST STEP</p><h2 class="woo-lp-section-header__heading">美容師免許がない今も、<br/>憧れに向かって踏み出せる。</h2></header><p>まずは脱毛スタッフとして、美容の仕事を始めませんか。<br/>働きながらアイリストを目指す道についても、お話しできます。</p><a class="cta" href="https://s.lmes.jp/landing-qr/2011718271-5lMzvzLp?uLand=BXE6qd" rel="noopener" target="_blank"><img alt="" height="28" src="assets/images/line-me.webp" width="28"/>LINEで見学・応募を相談する</a><p class="cta-note">「脱毛スタッフの求人について」とご連絡ください</p><img alt="2026年の社員旅行での集合写真" class="photo" decoding="async" height="1406" loading="lazy" src="assets/images/closing-trip.webp" width="1774"/><p class="note">2026年社員旅行</p></section><footer>くつろぎサロン woo｜山口県防府市<br/>脱毛スタッフ 正社員採用</footer></main><div class="sticky"><a class="cta" href="https://s.lmes.jp/landing-qr/2011718271-5lMzvzLp?uLand=BXE6qd" rel="noopener" target="_blank"><img alt="" height="28" src="assets/images/line-me.webp" width="28"/>LINEで見学・応募を相談する</a><p class="cta-note">「脱毛スタッフの求人について」とご連絡ください</p></div><script>(function(){var sticky=document.querySelector('.sticky');var hero=document.getElementById('fv');var end=document.getElementById('final-cta');function update(){var h=hero.getBoundingClientRect();var f=end.getBoundingClientRect();sticky.hidden=h.bottom>0&&h.top<innerHeight||f.bottom>0&&f.top<innerHeight;}addEventListener('scroll',update,{passive:true});addEventListener('resize',update);new IntersectionObserver(update).observe(hero);new IntersectionObserver(update).observe(end);update();})();</script></body></html>
