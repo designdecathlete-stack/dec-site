@@ -42,8 +42,8 @@ strong,b { font-weight:700; }
 .eyebrow::before,.eyebrow::after { content:""; flex:1; max-width:90px; height:1px; background:var(--brand); }
 .section-title { margin:0; font-family:var(--font-japanese); font-size:var(--section-title-size); font-weight:700; line-height:1.6; letter-spacing:.02em; text-align:center; text-wrap:balance; }
 .heading-phrase { display:inline-block; }
-.text-keep { white-space:nowrap; }
-.main p,.main dd { text-wrap:pretty; }
+.text-keep { white-space:normal; }
+.main p,.main dd { text-wrap:wrap; }
 .centered { text-align:center; }
 .accent { color:var(--brand-deep); }
 .small-break { display:none; }
@@ -64,7 +64,7 @@ strong,b { font-weight:700; }
 .problem-check { position:relative; display:block; flex:0 0 23px; width:23px; height:23px; border:2px solid var(--brand); border-radius:4px; }
 .problem-check::after { content:""; position:absolute; left:4px; top:4px; width:11px; height:7px; border-left:2px solid var(--brand); border-bottom:2px solid var(--brand); transform:rotate(-45deg); }
 .problem-text { min-width:0; }
-.problem-keep,.problem-list strong { white-space:nowrap; }
+.problem-keep,.problem-list strong { white-space:normal; }
 .problem-emphasis { color:var(--brand); font-weight:700; }
 .problem-closing { position:relative; z-index:0; text-align:center; font-size:18px; font-weight:600; line-height:1.8; }
 .problem-closing::before { content:""; position:absolute; z-index:-1; left:-65px; right:-65px; top:-12px; bottom:-75px; background:#ffedda; border-radius:50% 50% 0 0 / 25px 25px 0 0; }
@@ -76,10 +76,10 @@ strong,b { font-weight:700; }
 .concept-photo img { border-radius:8px; }
 .concept-copy { padding:22px 0 0; color:var(--text); font-family:var(--font-japanese); font-size:16px; line-height:1.85; }
 .concept-copy p+p { margin-top:18px; }
-.concept-copy .concept-keep { display:inline; white-space:nowrap; }
+.concept-copy .concept-keep { display:inline; white-space:normal; }
 .concept-emphasis { padding:14px 15px; border-left:3px solid var(--brand); border-radius:6px; background:var(--soft); font-weight:600; }
 .concept-emphasis span,.concept-emphasis strong { display:block; }
-.concept-emphasis strong { color:var(--brand); font-weight:700; text-wrap:balance; }
+.concept-emphasis strong { color:var(--brand); font-weight:700; text-wrap:wrap; }
 .reason-section { background:var(--cream); }
 .heading-number { font-family:var(--font-english),serif; font-size:1em; line-height:inherit; padding-right:3px; }
 .reason-cards { display:grid; gap:28px; padding:8px 20px 40px; }
@@ -123,7 +123,7 @@ strong,b { font-weight:700; }
 .director-greeting-title { margin:0 0 18px; padding-bottom:10px; border-bottom:2px solid var(--brand); color:var(--brand); font-family:var(--font-japanese); font-size:clamp(20px,5.6vw,24px); font-weight:700; line-height:1.6; }
 .director-letter p+p { margin-top:18px; }
 .director-letter .director-closing { margin-top:22px; padding:16px; border-radius:10px; background:var(--soft); }
-.director-closing span { display:inline-block; color:var(--brand); white-space:nowrap; }
+.director-closing span { display:inline; color:var(--brand); white-space:normal; }
 .flow-section { background:var(--soft); }
 .flow-list { list-style:none; margin:24px 0 0; padding:0; }
 .flow-list li { display:grid; grid-template-columns:minmax(0,20%) minmax(0,1fr); align-items:center; gap:14px; padding:18px 0; }
@@ -152,7 +152,7 @@ strong,b { font-weight:700; }
 .faq-list summary { list-style:none; display:flex; position:relative; align-items:flex-start; gap:12px; padding:22px 0; font-size:17px; font-weight:600; line-height:1.8; cursor:pointer; }
 .faq-list summary::-webkit-details-marker { display:none; }
 .faq-list summary::before { content:"Q"; color:var(--brand-deep); font-size:22px; line-height:1.35; font-weight:600; flex:0 0 21px; }
-.faq-question { flex:1; min-width:0; text-wrap:pretty; }
+.faq-question { flex:1; min-width:0; text-wrap:wrap; }
 .faq-list summary>span[aria-hidden] { flex:0 0 16px; height:24px; position:relative; margin-left:auto; }
 .faq-list summary>span[aria-hidden]::before,.faq-list summary>span[aria-hidden]::after { content:""; width:12px; height:2px; position:absolute; top:13px; left:2px; background:var(--brand-deep); }
 .faq-list summary>span[aria-hidden]::after { transform:rotate(90deg); }
