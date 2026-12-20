@@ -104,3 +104,8 @@ await cp(join(appFrontRoot, 'public'), join(maintenanceDir, 'public'), { recursi
 
 // Publish the LP skill manual and its linked sample materials.
 await cp(join(root, "docs", "codex-lp-seminar"), join(dist, "docs", "codex-lp-seminar"), { recursive: true, force: true });
+
+// Include the Sato Akihisa review page only in Netlify Deploy Previews.
+if (process.env.CONTEXT === 'deploy-preview') {
+  await cp(join(root, 'satoakihisa-seikotsuin'), join(dist, 'satoakihisa-seikotsuin'), { recursive: true });
+}
