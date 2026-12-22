@@ -104,3 +104,6 @@ await cp(join(appFrontRoot, 'public'), join(maintenanceDir, 'public'), { recursi
 
 // Publish the LP skill manual and its linked sample materials.
 await cp(join(root, "docs", "codex-lp-seminar"), join(dist, "docs", "codex-lp-seminar"), { recursive: true, force: true });
+
+// Publish the approved Sato Akihisa LP in previews and production.
+await cp(join(root, 'satoakihisa-seikotsuin'), join(dist, 'satoakihisa-seikotsuin'), { recursive: true });
