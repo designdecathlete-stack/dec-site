@@ -19,6 +19,7 @@ const legacyPublicDirs = [
   'eyebee-morioka-recruit-lp',
   'lifutage-shintokorozawa-lp',
   'marr',
+  'google-sample',
   'resole',
   'site-map',
   'splender',
