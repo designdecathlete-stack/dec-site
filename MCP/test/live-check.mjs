@@ -17,7 +17,7 @@ const post=async(path,data,token)=>{
 const tokenRequest=async data=>{const r=await fetch(base+'/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});return {status:r.status,body:await r.json()}}
 let managementClient=null,testClientId=null,testAccessEmail=null
 try{
- const own=await checked(db.from('lp_projects').select('id').eq('folder_path','google-sample/lp1').single())
+ const own=await checked(db.from('lp_projects').select('id,client_id').eq('folder_path','google-sample/lp1').single())
  const other=(await checked(db.from('lp_projects').select('id').neq('id',own.id).limit(1)))[0]
  const email='mcp-check-'+randomUUID()+'@example.invalid',password=randomBytes(36).toString('base64url')
  const created=await db.auth.admin.createUser({email,password,email_confirm:true});if(created.error)throw new Error('Could not create isolated test user');user=created.data.user
@@ -31,8 +31,8 @@ try{
   const query=new URLSearchParams({client_id:clientId,redirect_uri:'https://example.invalid/mcp/callback',resource,response_type:'code',scope:'ailp:read ailp:write',code_challenge:challenge,code_challenge_method:'S256',state:'isolated-check'})
   const request=await fetch(base+'/authorize?'+query,{redirect:'manual'});assert.equal(request.status,302)
   const requestId=new URL(request.headers.get('location')).searchParams.get('mcp_request')
-  const denied=await post('/consent',{request_id:requestId,approve:true,allow_write:true},session);assert.equal(denied.status,403)
-  const granted=await post('/consent',{request_id:requestId,approve:true,allow_write:false},session);assert.equal(granted.status,200)
+  const denied=await post('/consent',{request_id:requestId,target_client_id:own.client_id,approve:true,allow_write:true},session);assert.equal(denied.status,403)
+  const granted=await post('/consent',{request_id:requestId,target_client_id:own.client_id,approve:true,allow_write:false},session);assert.equal(granted.status,200)
   return new URL(granted.body.redirect_url).searchParams.get('code')
  }
  let code=await authorize()
@@ -48,7 +48,7 @@ try{
  const context=await client.callTool({name:'ailp_get_lp_context',arguments:{lp_id:own.id}});assert.ok(!context.isError)
  const knowledge=await client.callTool({name:'ailp_read_knowledge',arguments:{document:'ga4-scoring-logic'}});assert.ok(!knowledge.isError)
  await checked(db.from('access_user_lp_projects').delete().eq('access_user_id',access.id))
- assert.equal((await client.callTool({name:'ailp_list_lps',arguments:{}})).structuredContent.lps.length,0)
+ await assert.rejects(client.callTool({name:'ailp_list_lps',arguments:{}}))
  await checked(db.from('access_user_lp_projects').insert({access_user_id:access.id,lp_project_id:own.id}))
  const protectedTable=await login.from('mcp_grants').select('id');assert.ok(protectedTable.error)
  const firstRefresh=tokens.refresh_token
@@ -64,7 +64,7 @@ try{
  const mq=new URLSearchParams({client_id:clientId,redirect_uri:'https://example.invalid/mcp/callback',resource,response_type:'code',scope:'ailp:read ailp:write ailp:manage',code_challenge:challenge,code_challenge_method:'S256',state:'management-isolated-check'})
  const mr=await fetch(base+'/authorize?'+mq,{redirect:'manual'});assert.equal(mr.status,302)
  const mid=new URL(mr.headers.get('location')).searchParams.get('mcp_request')
- const mc=await post('/consent',{request_id:mid,approve:true,allow_write:true},session);assert.equal(mc.status,200)
+ const mc=await post('/consent',{request_id:mid,target_client_id:'all',approve:true,allow_write:true},session);assert.equal(mc.status,200)
  const mt=await tokenRequest({...form,code:new URL(mc.body.redirect_url).searchParams.get('code')});assert.equal(mt.status,200);assert.ok(mt.body.scope.includes('ailp:manage'))
  managementClient=new Client({name:'isolated-management-check',version:'1'})
  await managementClient.connect(new StreamableHTTPClientTransport(new URL(resource),{requestInit:{headers:{authorization:'Bearer '+mt.body.access_token}}}))

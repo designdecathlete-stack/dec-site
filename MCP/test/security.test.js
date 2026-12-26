@@ -111,3 +111,24 @@ test('Streamable HTTP initializes and exposes tools with a validated per-user MC
  assert.equal(tools.status,200)
  assert.ok((await tools.json()).result.tools.some(t=>t.name==='ailp_save_proposal'))
 })
+
+test('client-scoped admin can only see and use the selected client',async()=>{
+ const {mcpIdentity}=await import('../../AILP/supabase/functions/ailp-mcp/core.js')
+ const token='ailp_mcp_scopedTest',expires_at=new Date(Date.now()+60000).toISOString()
+ const db=database({access_users:[{id:a,role:'admin',is_active:true,email:'user@example.invalid'}],
+  clients:[{id:a},{id:b}],lp_jobs:[{id:b,lp_project_id:b}],
+  mcp_tokens:[{hash:await digest(token),kind:'access',expires_at,mcp_grants:{id:a,user_id:a,client_id:b,target_client_id:a,scopes:['ailp:read','ailp:write','ailp:manage'],expires_at}}]})
+ db.auth={admin:{getUserById:async()=>({data:{user:{id:a,email:'user@example.invalid'}}})}}
+ const identity=await mcpIdentity(db,new Request(BASE+'/mcp',{headers:{authorization:'Bearer '+token}}))
+ assert.deepEqual(identity.lpIds,[a])
+ const {client,close}=await clientFor(db,identity)
+ const call=(name,args={})=>client.callTool({name:'ailp_'+name,arguments:args})
+ try{
+  assert.deepEqual((await call('list_clients')).structuredContent.clients,[{id:a}])
+  assert.deepEqual((await call('list_lps')).structuredContent.lps.map(lp=>lp.id),[a])
+  assert.equal((await call('get_client',{client_id:a})).structuredContent.client.id,a)
+  for(const [tool,args] of [['get_access',{}],['get_client',{client_id:b}],['get_job',{job_id:b}],['get_lp_context',{lp_id:b}],['add_lp',{client_id:b,source:'sample',operation_id:a}],['add_lp',{client_id:a,source:'copy',source_lp_id:b,operation_id:a}]]){
+   assert.equal((await call(tool,args)).isError,true,tool)
+  }
+ }finally{await close()}
+})

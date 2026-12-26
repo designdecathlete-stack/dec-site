@@ -1,3 +1,14 @@
+async function availableClients(db,identity){
+ let query=db.from('clients').select('id,name').order('name')
+ if(identity.role!=='admin'){
+  if(!identity.lpIds.length)return []
+  const rows=await check(db.from('lp_projects').select('client_id').in('id',identity.lpIds))
+  const ids=[...new Set(rows.map(row=>row.client_id).filter(Boolean))]
+  if(!ids.length)return []
+  query=query.in('id',ids)
+ }
+ return check(query)
+}
 import {APP,BASE,RESOURCE,SCOPES,UUID,HttpError,check,digest,randomToken,validRedirect,requireResource,appIdentity,requireAdmin} from './core.js'
 import {timingSafeEqual} from 'node:crypto'
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json','cache-control':'no-store'}})
@@ -69,14 +80,14 @@ export async function oauthRoute(db,req,path,body=''){
   if(!r||r.decided_at||Date.parse(r.expires_at)<=Date.now())throw new HttpError(400,'接続要求の期限が切れています。AI側から接続をやり直してください。')
   const c=await clientFor(db,r.client_id)
   const identity=await appIdentity(db,req)
-  return json({client_name:c.metadata.client_name,redirect_origin:new URL(r.redirect_uri).origin,scopes:r.scopes,can_operate:identity.role==='admin'||Object.values(identity.permissions||{}).some(p=>p.length)})
+  return json({targets:await availableClients(db,identity),allow_all:identity.role==='admin',client_name:c.metadata.client_name,redirect_origin:new URL(r.redirect_uri).origin,scopes:r.scopes,can_operate:identity.role==='admin'||Object.values(identity.permissions||{}).some(p=>p.length)})
  }
  if(['/consent','/connections','/disconnect'].includes(path)&&req.method==='POST'){
   const identity=await appIdentity(db,req)
   let p;try{p=JSON.parse(body||'{}')}catch{throw new HttpError(400,'Invalid JSON')}
   if(path==='/connections'){
-   const rows=await check(db.from('mcp_grants').select('id,scopes,created_at,expires_at,mcp_clients(metadata)').eq('user_id',identity.userId).is('revoked_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(100))
-   return json({connections:rows.map(r=>({id:r.id,scopes:r.scopes,created_at:r.created_at,expires_at:r.expires_at,client_name:r.mcp_clients?.metadata?.client_name||'MCP client'}))})
+   const rows=await check(db.from('mcp_grants').select('id,target_client_id,clients(name),scopes,created_at,expires_at,mcp_clients(metadata)').eq('user_id',identity.userId).is('revoked_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(100))
+   return json({connections:rows.map(r=>({id:r.id,target_client_id:r.target_client_id,target_name:r.clients?.name,scopes:r.scopes,created_at:r.created_at,expires_at:r.expires_at,client_name:r.mcp_clients?.metadata?.client_name||'MCP client'}))})
   }
   if(path==='/disconnect'){
    if(!UUID.test(p.grant_id||''))throw new HttpError(400,'Invalid connection ID')
@@ -91,9 +102,12 @@ export async function oauthRoute(db,req,path,body=''){
    if(!changed.length)throw new HttpError(400,'Authorization request already used')
    redirect.searchParams.set('error','access_denied')
   }else{
+   const target=p.target_client_id
+   if(target==='all' ? identity.role!=='admin' : !UUID.test(target)||!(await availableClients(db,identity)).some(c=>c.id===target))
+    throw new HttpError(403,'接続対象のクライアントを選び直してください。')
    const scopes=['ailp:read'];if(p.allow_write===true){if(identity.role!=='admin'&&!Object.values(identity.permissions||{}).some(p=>p.length))throw new HttpError(403,'No delegated operation permissions');if(!r.scopes.includes('ailp:write'))throw new HttpError(400,'Write permission was not requested');scopes.push('ailp:write');if(r.scopes.includes('ailp:manage'))scopes.push('ailp:manage')}
    const code=randomToken('ailp_code_')
-   const complete=await check(db.rpc('mcp_complete_consent',{p_request:r.id,p_user:identity.userId,p_scopes:scopes,p_code_hash:await digest(code)}))
+   const complete=await check(db.rpc('mcp_complete_scoped_consent',{p_target:target==='all'?null:target,p_request:r.id,p_user:identity.userId,p_scopes:scopes,p_code_hash:await digest(code)}))
    if(complete.error)throw new HttpError(400,'Authorization request already used')
    redirect.searchParams.set('code',code)
   }

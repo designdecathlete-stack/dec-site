@@ -2425,7 +2425,6 @@ function googleMcpConnectView(){
  setTimeout(async()=>{const root=document.querySelector('#google-mcp-root');if(!root)return;try{const mod=await import('/ailp-management/public/google-mcp.js');await mod.mount(root,{supabase:currentAuth().supabase})}catch(error){root.textContent=error.message}},0)
  return '<div id="google-mcp-root">Google認証を確認しています…</div>'
 }
-if(sessionStorage.getItem('ailp-mcp-request')){history.replaceState(null,'',location.pathname+'#mcp-connections');page='mcp-connections';renderWithDetailMenu()}
 const mcpTargetLp=new URLSearchParams(location.search).get('mcp_lp')
 if(mcpTargetLp){
  const targetPage=location.hash.slice(1)

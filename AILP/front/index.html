@@ -262,6 +262,16 @@
   </style>
 </head>
 <body>
+  <style>
+    #authGate.mcp-login {height:auto;min-height:100dvh;padding:20px;background:#f3f7fc}
+    #authGate.mcp-login .auth-card {width:min(100%,600px);max-width:600px;text-align:left;overflow-wrap:anywhere;line-height:1.7}
+    #mcpConsent .section-card {padding:0;border:0;box-shadow:none}
+    #mcpConsent label {display:flex;align-items:flex-start;gap:10px;background:#edf4ff;padding:14px;border-radius:10px;cursor:pointer}
+    #mcpConsent input {width:18px;height:18px;flex:none;accent-color:#1768f2}
+    #mcpConsent [role=alert] {color:#a12626}
+    @media(max-width:560px){#authGate.mcp-login {padding:10px} #authGate.mcp-login .auth-card {padding:20px} #authGate.mcp-login h1 {font-size:24px} #mcpConsent .ga4-actions button {width:100%}}
+    #mcpConsent .ga4-actions {display:flex;flex-wrap:wrap;gap:12px}
+  </style>
   <section class="auth-shell" id="authGate">
     <div class="auth-card">
       <h1>AILP Management</h1>
@@ -307,7 +317,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>const mcpRequest=new URLSearchParams(location.search).get('mcp_request');if(mcpRequest&&/^[0-9a-f-]{36}$/i.test(mcpRequest))sessionStorage.setItem('ailp-mcp-request',mcpRequest);const googleMcpRequest=new URLSearchParams(location.search).get('google_mcp');if(googleMcpRequest&&/^[0-9a-f-]{36}$/i.test(googleMcpRequest))sessionStorage.setItem('ailp-google-mcp-request',googleMcpRequest);</script>
+  <script>const googleMcpRequest=new URLSearchParams(location.search).get('google_mcp');if(googleMcpRequest&&/^[0-9a-f-]{36}$/i.test(googleMcpRequest))sessionStorage.setItem('ailp-google-mcp-request',googleMcpRequest);</script>
   <script type="module" src="./public/auth.js"></script>
 </body>
 </html>

@@ -9,6 +9,23 @@ const authStatus = document.getElementById('authStatus')
 const googleLoginButton = document.getElementById('googleLoginButton')
 const logoutButton = document.getElementById('logoutButton')
 
+// Keep the request in this tab across the Google redirect only.
+const consentKey = 'ailp-mcp-request'
+const incoming = new URLSearchParams(location.search).get('mcp_request')
+const returning = location.hash === '#mcp-consent' || /[?#&](access_token|code|error)=/.test(location.href)
+const consentId = incoming ?? (returning ? sessionStorage.getItem(consentKey) : null)
+let consentUser = null
+if (consentId !== null) {
+  sessionStorage.setItem(consentKey, consentId)
+  document.title = 'AIとの接続 | AILP'
+  authGate.classList.add('mcp-login')
+  authGate.querySelector('h1').textContent = 'AILP と AI の接続'
+  authMessage.insertAdjacentHTML('beforebegin', '<main id="mcpConsent">接続に使うアカウントでログインしてください。</main>')
+  if (incoming !== null) history.replaceState(null, '', location.pathname + '#mcp-consent')
+} else {
+  sessionStorage.removeItem(consentKey)
+}
+
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     persistSession: true,
@@ -97,6 +114,20 @@ async function loadApp(user) {
 }
 
 async function showAuthorizedApp(user) {
+  if (consentId !== null) {
+    if (consentUser === user.id) return
+    consentUser = user.id
+    googleLoginButton.hidden = true
+    logoutButton.hidden = false
+    logoutButton.textContent = 'アカウントを切り替える'
+    history.replaceState(null, '', location.pathname + '#mcp-consent')
+    const root = document.createElement('div')
+    document.getElementById('mcpConsent').replaceChildren(root)
+    root.textContent = '接続要求を確認しています…'
+    const { mount } = await import('./mcp.js')
+    if (consentUser === user.id) await mount(root, { supabase: supabaseClient, requestId: consentId, user })
+    return
+  }
   authGate.hidden = true
   appRoot.hidden = false
   logoutButton.hidden = false
@@ -123,10 +154,13 @@ async function signOut() {
   setStatus('ログアウトしました。')
 }
 
+let refreshVersion = 0
 async function refreshSession() {
+  const version = ++refreshVersion
   setStatus('ログイン状態を確認しています。')
 
   const { data, error } = await supabaseClient.auth.getSession()
+  if (version !== refreshVersion) return
 
   if (error) {
     setStatus('ログイン状態の確認に失敗しました。', true)
@@ -136,6 +170,10 @@ async function refreshSession() {
   const session = data.session
 
   if (!session?.user) {
+    if (consentId !== null) {
+      consentUser = null
+      document.getElementById('mcpConsent').textContent = '接続に使うアカウントでログインしてください。'
+    }
     window.AILP_AUTH_CONTEXT = null
     authGate.hidden = false
     appRoot.hidden = true
@@ -147,7 +185,12 @@ async function refreshSession() {
 
   try {
     const roles = await getUserRoles(session.user.id)
+    if (version !== refreshVersion) return
     const allowed = hasAppAccess(roles)
+    if (consentId !== null && !allowed) {
+      consentUser = null
+      document.getElementById('mcpConsent').replaceChildren()
+    }
     updateAuthContext(session.user, roles)
 
     if (!allowed) {
@@ -158,6 +201,11 @@ async function refreshSession() {
     setStatus('')
     await showAuthorizedApp(session.user)
   } catch (sessionError) {
+    if (version !== refreshVersion) return
+    if (consentId !== null) {
+      consentUser = null
+      document.getElementById('mcpConsent').replaceChildren()
+    }
     console.error(sessionError)
     setStatus('権限確認に失敗しました。しばらくしてから再試行してください。', true)
   }
