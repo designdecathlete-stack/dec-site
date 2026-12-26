@@ -1,1 +1,1 @@
-{"imports":{"@modelcontextprotocol/sdk/":"npm:@modelcontextprotocol/sdk@1.32.3/","@supabase/supabase-js":"npm:@supabase/supabase-js@2.121.0","zod":"npm:zod@4.6.7"}}
+{"imports":{"@modelcontextprotocol/sdk/server/mcp.js":"npm:@modelcontextprotocol/sdk@1.32.3/server/mcp.js","@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js":"npm:@modelcontextprotocol/sdk@1.32.3/server/webStandardStreamableHttp.js","@supabase/supabase-js":"npm:@supabase/supabase-js@2.121.0","zod":"npm:zod@4.6.7"}}
