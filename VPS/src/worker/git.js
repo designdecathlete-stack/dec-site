@@ -588,3 +588,18 @@ export async function applyDraftChanges({ config, workspace, folderPath, branchN
 
 
 
+export async function createGtmPreview({config,workspace,folderPath,sourcePath,containerId,branchName,versionSlug}) {
+ if(!/^GTM-[A-Z0-9]+$/.test(containerId))throw new Error('Invalid GTM container ID')
+ const folder=String(folderPath).replace(/^\/+|\/+$/g,'');const source=String(sourcePath).replace(/^\/+|\/+$/g,'')
+ if(folder.includes('..')||source.includes('..')||!folder||!source)throw new Error('Invalid LP path')
+ const previewPath=`ailp-previews/${folder}/${versionSlug}`
+ const target=assertInside(workspace.repo,join(workspace.repo,previewPath));await mkdir(target,{recursive:true});await cp(assertInside(workspace.repo,join(workspace.repo,source)),target,{recursive:true})
+ const htmlPath=join(target,'index.html');let html=await readFile(htmlPath,'utf8')
+ const ids=[...html.matchAll(/GTM-[A-Z0-9]+/g)].map(m=>m[0])
+ if(ids.some(id=>id!==containerId))throw new Error('別のGTMコードが設置されています。二重設置を避けるため、自動置換せず停止しました。')
+ if(!/<head\b[^>]*>/i.test(html)||!/<body\b[^>]*>/i.test(html))throw new Error('headとbodyのあるHTMLを用意してください。')
+ if(!html.includes('googletagmanager.com/gtm.js'))html=html.replace(/<head\b[^>]*>/i,m=>m+`\n<!-- Google Tag Manager -->\n<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${containerId}');</script>\n<!-- End Google Tag Manager -->`)
+ if(!html.includes('googletagmanager.com/ns.html'))html=html.replace(/<body\b[^>]*>/i,m=>m+`\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${containerId}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`)
+ await writeFile(htmlPath,html,'utf8');await git(['add',previewPath],{cwd:workspace.repo,config});await git(['commit','-m',`Install GTM in preview ${folder}`],{cwd:workspace.repo,config});const commitSha=await git(['rev-parse','HEAD'],{cwd:workspace.repo,config})
+ return {previewPath,previewUrl:`https://dec-site.netlify.app/${previewPath}/`,commitSha,branchName}
+}
