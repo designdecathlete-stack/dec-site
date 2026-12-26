@@ -30,7 +30,7 @@ const pageEl=document.querySelector('#page'), crumb=document.querySelector('#cru
 const scoreClass=s=>s>=80?'good':s>=60?'warn':'danger'; const statusClass=s=>s==='公開中'?'live':s==='レビュー中'?'review':'draft';
 function notice(text){toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)}
 function currentAuth(){return window.AILP_AUTH_CONTEXT||{user:null,roles:[],isAdmin:false,supabase:null}}
-const dashboardState={loading:false,loaded:false,error:'',rows:[],lpCreationJobs:[],recentJobs:[]}
+const dashboardState={loading:false,loaded:false,error:'',rows:[],lpCreationJobs:[],recentJobs:[],analyticsSettings:[],analyticsSettingsLoaded:false}
 const customerState={records:{},loading:{},errors:{},saving:{}}
 const demoMenus={'initial-production':'ヒアリングの提出・承認方法、制作フェーズの保存方法が未確定です。LPの追加・複製は「LP一覧」で利用できます。','meta-ads':'広告アカウントの接続、対象キャンペーンと費用・成果の集計方法が未確定です。','google-ads':'広告アカウントの接続、対象キャンペーンと費用・成果の集計方法が未確定です。',hq:'店舗階層、閲覧権限と横断集計の要件が未確定です。',production:'制作案件・担当者・期限・進捗の管理方法が未確定です。'}
 const ga4AdminState={loading:false,loaded:false,error:'',rows:[],busy:{},configs:{}}
@@ -351,17 +351,21 @@ async function loadDashboardData(force=false){
   dashboardState.error=''
   if(['dashboard','lp-variants','client'].includes(page)) renderWithDetailMenu()
   try{
-    const [overviewResult,creationJobResult,recentJobResult]=await Promise.all([
+    const [overviewResult,creationJobResult,recentJobResult,analyticsResult]=await Promise.all([
       auth.supabase.from('lp_dashboard_overview').select('*').order('client_name').order('lp_name'),
       auth.supabase.from('lp_jobs').select('*').eq('job_type','create_preview_folder').order('created_at',{ascending:false}).limit(80),
       auth.supabase.from('lp_jobs').select('id,lp_project_id,job_type,status,error_message,updated_at,created_at').order('created_at',{ascending:false}).limit(500),
+      auth.supabase.from('lp_analytics_settings').select('lp_project_id,ga4_property_id,ga4_measurement_id,ga4_page_path,gtm_container_id,is_active'),
     ])
     if(overviewResult.error) throw overviewResult.error
     if(creationJobResult.error) throw creationJobResult.error
     if(recentJobResult.error) throw recentJobResult.error
+    if(analyticsResult.error) throw analyticsResult.error
     dashboardState.rows=(overviewResult.data||[]).filter(row=>row.status!=='archived'&&row.project_status!=='archived')
     dashboardState.lpCreationJobs=creationJobResult.data||[]
     dashboardState.recentJobs=recentJobResult.data||[]
+    dashboardState.analyticsSettings=analyticsResult.data||[]
+    dashboardState.analyticsSettingsLoaded=true
     if(dashboardState.rows.length&&!dashboardState.rows.some(row=>row.lp_project_id===selectedLpProjectId)){
       setSelectedFromRow(dashboardState.rows[0])
     }
@@ -1690,12 +1694,31 @@ function enhancedList(){
   }).sort((a,b)=>a.name.localeCompare(b.name,'ja'))
   return `<div class="heading-row"><div><div class="eyebrow">ADMIN / CLIENT MANAGEMENT</div><h1>クライアント一覧</h1><p class="page-sub">クライアントごとの LP 運用状況を確認し、個別画面を開きます。</p></div><button class="primary" data-action="client-add">＋ クライアント追加</button></div>${dashboardState.error?`<div class="ga4-empty">${escapeHtml(dashboardState.error)}</div>`:''}<div class="toolbar"><button class="filter-btn active">すべて ${clients.length}</button><button class="filter-btn">要確認 ${clients.filter(client=>client.live===0).length}</button><button class="filter-btn">稼働中 ${clients.filter(client=>client.live>0).length}</button></div><section class="panel table-panel">${dashboardState.loading&&!clients.length?`<div class="ga4-empty">クライアント一覧を読み込み中です。</div>`:''}${!clients.length&&!dashboardState.loading?`<div class="ga4-empty">対象クライアントがありません。</div>`:`<table><thead><tr><th>クライアント名</th><th>運用LP数</th><th>平均健全度</th><th>公開中LP</th><th>GA4設定済み</th><th>最終更新</th><th></th></tr></thead><tbody>${clients.map(client=>`<tr class="row-link"><td><button class="client-open client-name" data-action="open-client" data-client-id="${client.id}">${escapeHtml(client.name)}<span>個別クライアント画面を開く →</span></button></td><td><b>${client.lpCount} 件</b></td><td><span class="score ${scoreClass(client.average)}">${client.average}</span></td><td>${client.live} 件</td><td>${client.configured} 件</td><td>${escapeHtml(formatDisplayDate(client.update))}</td><td>›</td></tr>`).join('')}</tbody></table>`}<div class="pagination"><span>${clients.length} クライアントを表示</span></div></section>`
 }
+function lpMeasurementIssues(row,setting){
+  const issues=[]
+  if(!/^\d+$/.test(String(setting?.ga4_property_id||row.ga4_property_id||'')))issues.push('GA4プロパティ未設定')
+  if(!/^G-[A-Z0-9]+$/.test(String(setting?.ga4_measurement_id||'')))issues.push('GA4測定ID未設定')
+  const path=setting?.ga4_page_path||row.ga4_page_path||''
+  let expected=''
+  try{expected=new URL(row.public_url).pathname}catch{}
+  if(!path)issues.push('計測ページパス未設定')
+  else if(expected&&path!==expected)issues.push('計測ページパスが公開URLと不一致')
+  if(setting?.is_active===false)issues.push('GA4同期が無効')
+  if(row.latest_sync_status==='failed')issues.push('GA4同期失敗')
+  if(!/^GTM-[A-Z0-9]+$/.test(String(setting?.gtm_container_id||'')))issues.push('GTMコンテナ未設定')
+  return issues
+}
+function clientMeasurementPanel(rows){
+  if(!dashboardState.analyticsSettingsLoaded)return `<section class="panel section-card"><h2>GA4・GTMの設定確認</h2><p>${escapeHtml(dashboardState.error||'設定状況を確認しています。')}</p><button class="secondary" data-action="dashboard-refresh">再確認</button></section>`
+  const pending=rows.map(row=>({row,issues:lpMeasurementIssues(row,dashboardState.analyticsSettings.find(s=>s.lp_project_id===row.lp_project_id))})).filter(item=>item.issues.length)
+  return `<section class="panel section-card"><div class="heading-row"><div><h2>GA4・GTMの設定が必要なLP</h2><p class="page-sub">${pending.length}件。未設定・無効・同期失敗を確認できます。IDの登録だけでは、タグの公開・設置・イベント受信の確認は完了しません。</p></div><button class="secondary" data-action="dashboard-refresh">設定状況を更新</button></div>${pending.length?pending.map(({row,issues})=>`<div class="alert-row"><div><h3>${escapeHtml(row.lp_name)}</h3><p>${escapeHtml(row.folder_path)}</p><p>${issues.map(issue=>escapeHtml(issue)).join(' / ')}</p>${row.latest_sync_status==='failed'&&row.latest_sync_error_message?`<p>${escapeHtml(row.latest_sync_error_message)}</p>`:''}</div>${currentAuth().isAdmin?`<button class="primary" data-action="client-setup" data-lp-id="${escapeHtml(row.lp_project_id)}">GA4・GTMを設定する</button>`:'<span>管理者に設定を依頼してください。</span>'}</div>`).join(''):'<p>登録設定の不足・同期失敗はありません。実際の計測はLPとGA4で確認してください。</p>'}</section>`
+}
 function enhancedClientHome(){
   const rows=getSelectedClientRows()
   const row=getSelectedDashboardRow()
   const clientName=row?.client_name||selected.client
   const totals=rows.reduce((sum,item)=>{sum.sessions+=Number(item.sessions_30d||0);sum.conversions+=Number(item.conversions_30d||0);return sum},{sessions:0,conversions:0})
-  return `<div class="client-page-label">個別クライアント画面 / ${escapeHtml(clientName)}</div><div class="heading-row"><div><div class="eyebrow">CLIENT OVERVIEW</div><h1>${escapeHtml(clientName)}</h1><p class="page-sub">集客LPの状態、GA4の同期、分析結果をクライアント単位で確認します。</p></div><div class="ga4-actions"><button class="secondary" onclick="go('lps')">管理者画面に戻る</button><button class="secondary" data-action="lp-add-template">テンプレートからLP追加</button><button class="primary" data-action="lp-add-copy">既存LPをコピーして追加</button></div></div><div class="stat-grid"><div class="panel stat"><small>対象LP</small><strong>${formatCount(rows.length)}</strong><span>クライアント配下</span></div><div class="panel stat"><small>公開管理済み</small><strong>${formatCount(rows.filter(item=>publishState(item).isLive).length)}</strong><span>live version あり</span></div><div class="panel stat"><small>直近30日CV</small><strong>${formatCount(totals.conversions)}</strong><span>全LP合計</span></div><div class="panel stat"><small>直近30日Session</small><strong>${formatCount(totals.sessions)}</strong><span>全LP合計</span></div></div><section class="panel section-card"><h2>LP一覧</h2>${rows.length?`<div class="client-lp-grid">${rows.map(item=>`<button class="client-lp-card" data-action="detail" data-lp-id="${item.lp_project_id}"><span class="score ${scoreClass(computeHealthScore(item))}">${computeHealthScore(item)}</span><b>${escapeHtml(item.lp_name)}</b><small class="lp-description">${escapeHtml(lpDescription(item))}</small><small>フェーズ：${escapeHtml(phaseLabel(item))} / ${escapeHtml(publishState(item).label)} / CVR ${item.conversion_rate_30d===null?'--':`${Number(item.conversion_rate_30d).toFixed(2)}%`}</small><span>LP詳細を開く →</span></button>`).join('')}</div>`:`<div class="ga4-empty">対象 LP がありません。</div>`}</section>`
+  return `<div class="client-page-label">個別クライアント画面 / ${escapeHtml(clientName)}</div><div class="heading-row"><div><div class="eyebrow">CLIENT OVERVIEW</div><h1>${escapeHtml(clientName)}</h1><p class="page-sub">集客LPの状態、GA4の同期、分析結果をクライアント単位で確認します。</p></div><div class="ga4-actions"><button class="secondary" onclick="go('lps')">管理者画面に戻る</button><button class="secondary" data-action="lp-add-template">テンプレートからLP追加</button><button class="primary" data-action="lp-add-copy">既存LPをコピーして追加</button></div></div><div class="stat-grid"><div class="panel stat"><small>対象LP</small><strong>${formatCount(rows.length)}</strong><span>クライアント配下</span></div><div class="panel stat"><small>公開管理済み</small><strong>${formatCount(rows.filter(item=>publishState(item).isLive).length)}</strong><span>live version あり</span></div><div class="panel stat"><small>直近30日CV</small><strong>${formatCount(totals.conversions)}</strong><span>全LP合計</span></div><div class="panel stat"><small>直近30日Session</small><strong>${formatCount(totals.sessions)}</strong><span>全LP合計</span></div></div>${clientMeasurementPanel(rows)}<section class="panel section-card"><h2>LP一覧</h2>${rows.length?`<div class="client-lp-grid">${rows.map(item=>`<button class="client-lp-card" data-action="detail" data-lp-id="${item.lp_project_id}"><span class="score ${scoreClass(computeHealthScore(item))}">${computeHealthScore(item)}</span><b>${escapeHtml(item.lp_name)}</b><small class="lp-description">${escapeHtml(lpDescription(item))}</small><small>フェーズ：${escapeHtml(phaseLabel(item))} / ${escapeHtml(publishState(item).label)} / CVR ${item.conversion_rate_30d===null?'--':`${Number(item.conversion_rate_30d).toFixed(2)}%`}</small><span>LP詳細を開く →</span></button>`).join('')}</div>`:`<div class="ga4-empty">対象 LP がありません。</div>`}</section>`
 }
 function enhancedLpVariants(){
   const rows=getSelectedClientRows()
@@ -2125,7 +2148,7 @@ function enhancedButtons(){
       else if(action==='vps-propose'){ requestCodexProposal() }
       else if(action==='vps-apply-draft'){ enqueueLpJob('apply_to_draft',{push:true,html_executor:'codex'}) }
       else if(action==='client-add'){onboardingState.step=1;onboardingState.values={};onboardingState.zipFile=null;onboardingState.zipMessage='';onboardingState.zipError=false;onboardingState.message='';onboardingState.error='';go('client-onboarding')}
-      else if(action==='client-setup'){openGoogleSetup()}
+      else if(action==='client-setup'){if(button.dataset.lpId)setSelectedLpFromId(button.dataset.lpId);openGoogleSetup()}
       else if(action==='lp-add-copy'){ createLpVariant('copy_current_lp') }
       else if(action==='lp-add-template'){ createLpVariant('template') }
       else if(action==='lp-archive'){ archiveLpVariant(button.dataset.lpId) }
