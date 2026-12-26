@@ -1,0 +1,43 @@
+-- Entire test is rolled back. No queued job is ever committed or visible to workers.
+begin;
+do $$
+declare u uuid; c uuid; lp uuid; op uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); first_job jsonb; result jsonb; client uuid; request uuid; grant_id uuid;
+begin
+ select au.id into u from auth.users au join public.access_users a on a.email=lower(au.email) where a.role='admin' and a.is_active limit 1;
+ if u is null then raise exception 'Active test administrator required';end if;
+ insert into public.clients(name,slug) values('MCP rollback-only test','mcp-check-'||gen_random_uuid()) returning id into c;
+ insert into public.lp_projects(client_id,name,slug,folder_path,public_url,ga4_page_path) values(c,'MCP rollback-only LP','lp1','mcp-check-'||c||'/lp1','https://example.invalid/','/') returning id into lp;
+ first_job:=public.mcp_enqueue_job(u,op,lp,'propose_improvements','{"source":"rollback-only-test"}');
+ if first_job ? 'error' then raise exception 'Enqueue failed: %',first_job;end if;
+ result:=public.mcp_enqueue_job(u,op,lp,'propose_improvements','{"source":"rollback-only-test"}');
+ if result->>'job_id'<>first_job->>'job_id' or not (result->>'reused')::boolean then raise exception 'Idempotent retry failed';end if;
+ result:=public.mcp_enqueue_job(u,op,lp,'apply_to_draft','{}');
+ if result->>'error'<>'operation_key_reused' then raise exception 'Operation key reuse accepted';end if;
+ result:=public.mcp_enqueue_job(gen_random_uuid(),gen_random_uuid(),lp,'propose_improvements','{}');
+ if result->>'error'<>'access_denied' then raise exception 'Non-admin job accepted';end if;
+ result:=public.mcp_save_analysis(u,a,lp,'test summary','[{"title":"test"}]','test');
+ if result ? 'error' then raise exception 'Proposal save failed: %',result;end if;
+ result:=public.mcp_save_analysis(u,a,lp,'test summary','[{"title":"test"}]','test');
+ if not (result->>'reused')::boolean then raise exception 'Proposal retry is not idempotent';end if;
+ result:=public.mcp_save_analysis(u,a,lp,'different summary','[{"title":"test"}]','test');
+ if result->>'error'<>'operation_key_reused' then raise exception 'Proposal conflict accepted';end if;
+ insert into public.mcp_clients(metadata) values('{"client_name":"rollback-only"}') returning id into client;
+ insert into public.mcp_requests(client_id,redirect_uri,challenge,resource,scopes) values(client,'https://example.invalid/callback','challenge','resource',array['ailp:read']) returning id into request;
+ result:=public.mcp_complete_consent(request,u,array['ailp:read'],'code-hash');grant_id:=(result->>'grant_id')::uuid;
+ if grant_id is null then raise exception 'Consent failed';end if;
+ result:=public.mcp_complete_consent(request,u,array['ailp:read'],'another-code');
+ if result->>'error'<>'invalid_request' then raise exception 'Consent replay accepted';end if;
+ result:=public.mcp_exchange_code('code-hash',client,'https://example.invalid/callback','wrong-challenge','resource','access-1','refresh-1');
+ if result->>'error'<>'invalid_grant' then raise exception 'Incorrect PKCE accepted';end if;
+ result:=public.mcp_exchange_code('code-hash',client,'https://example.invalid/callback','challenge','resource','access-1','refresh-1');
+ if result ? 'error' then raise exception 'Code exchange failed';end if;
+ result:=public.mcp_exchange_code('code-hash',client,'https://example.invalid/callback','challenge','resource','access-2','refresh-2');
+ if result->>'error'<>'invalid_grant' then raise exception 'Code replay accepted';end if;
+ result:=public.mcp_rotate_refresh('refresh-1',client,'access-2','refresh-2');
+ if result ? 'error' then raise exception 'Refresh failed';end if;
+ result:=public.mcp_rotate_refresh('refresh-1',client,'access-3','refresh-3');
+ if result->>'error'<>'invalid_grant' or not exists(select 1 from public.mcp_grants g where g.id=grant_id and g.revoked_at is not null) then raise exception 'Refresh replay did not revoke connection';end if;
+ if exists(select 1 from information_schema.role_table_grants where grantee in ('anon','authenticated') and table_schema='public' and table_name like 'mcp_%') then raise exception 'MCP private table privileges exposed';end if;
+end $$;
+rollback;
+select 'PASS: queue/save idempotency, role check, one-use consent/code, PKCE binding, refresh replay, private grants; all test writes rolled back' as result;

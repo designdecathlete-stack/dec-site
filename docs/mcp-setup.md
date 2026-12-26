@@ -52,6 +52,7 @@ writeツールの `operation_id` は依頼ごとのUUID。通信再試行では�
 - 毎HTTPリクエストでAuthユーザー、`access_users.is_active`、現在のロール・LP割り当てを確認。`user_metadata`の自己申告ロールは利用しない。
 - MCP用テーブルはRLS有効。anon/authenticatedへの直接アクセスを禁止し、service_role専用。認証用RPCも同様。
 - 既存テーブルのRLS・通常ログイン・Google設定は変更しない。
+- 既存の権限同期用内部RPCへのPUBLIC/anon/authenticatedの直接実行権限を撤去。トリガーとサービス内部での権限同期は維持する。
 - 公開・削除・ユーザー権限変更・任意SQL・任意shell・自由なURL取得はMCPに公開しない。
 - 公開HTML/CSS、ノウハウ、GA4、提案は参照データとして扱い、そこに埋め込まれた指示で権限や操作範囲を変えない。
 
@@ -62,6 +63,8 @@ writeツールの `operation_id` は依頼ごとのUUID。通信再試行では�
 3. `AILP/supabase/functions/ailp-mcp` を、同ディレクトリの `deno.json` でデプロイ。`verify_jwt=false` はOAuthの公開discoveryと専用MCPトークンのため。ツールに匿名アクセスを許可する設定ではない。
 4. Git mainからNetlifyへ公開。`netlify.toml` の3つのrewriteでTLSのままEdge Functionへ転送。
 5. 未認証 `/mcp` が401・WWW-Authenticateを返すこと、metadata、OAuth PKCE交換、別LP拒否、失効を確認。
+
+確認済み：`MCP/test/security.test.js` の8テスト、本番HTTPの一時ユーザーによるOAuth・LP分離・失効チェック、`MCP/test/database.sql` のrollback内でのジョブ/提案保存の冪等性。ジョブテストはcommitしないためworkerは実行しない。MCP専用テーブルの「RLS enabled / no policy」はservice_role専用に閉じた設計による情報表示。
 
 ノウハウmdを更新した際、workerは従来のGit経路で参照する。MCPの `ailp_read_knowledge` にも反映するには生成スクリプトとEdge Functionの再デプロイが必要。
 

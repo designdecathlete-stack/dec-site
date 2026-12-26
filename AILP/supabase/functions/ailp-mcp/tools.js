@@ -108,4 +108,3 @@ export function createMcpServer(db,identity){
  register('ailp_open_client_creation','Open the existing client/LP onboarding flow. Uploads and Google authorization stay in AILP.',{},true,async()=>{requireAdmin(identity);return {url:APP+'#client-onboarding'}})
  return server
 }
-
