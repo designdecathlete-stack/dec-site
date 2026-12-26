@@ -345,8 +345,8 @@ function setGa4EventMapping(lpProjectId,key,text){
 async function loadDashboardData(force=false){
   const auth=currentAuth()
   if(!auth.supabase) return
-  if(dashboardState.loading) return
-  if(dashboardState.loaded&&!force) return
+  if(dashboardState.loading) return new Promise(resolve=>(dashboardState.waiters||=[]).push(resolve))
+  if((dashboardState.loaded||dashboardState.error)&&!force) return
   dashboardState.loading=true
   dashboardState.error=''
   if(['dashboard','lp-variants','client'].includes(page)) renderWithDetailMenu()
@@ -376,6 +376,7 @@ async function loadDashboardData(force=false){
   }finally{
     dashboardState.loading=false
     if(needsDashboardData(page)) renderWithDetailMenu()
+    for(const resolve of (dashboardState.waiters||=[]).splice(0))resolve()
   }
 }
 async function loadApiLogData(force=false){
@@ -1460,10 +1461,10 @@ function renderWithDetailMenu(){
     if(detailTab==='foc'&&focStage==='request'){const list=pageEl.querySelector('.foc-current-list');if(list)list.insertAdjacentHTML('beforebegin',`<section class="foc-ai-plan"><header><div><span>AI ANALYSIS → FOC IMPROVEMENT</span><h3>データに基づくFOC改善提案</h3><p>GA4の実績とLP内イベントをもとに、改善優先度と画像生成用の指示文を作成しました。</p></div><button class="secondary" data-action="apply-foc-instructions">指示文を反映</button></header><div class="foc-ai-grid"><article><b>01　ファーストビュー画像</b><p><strong>根拠：</strong>FV離脱率は12.8%。Meta広告の流入は全体の44%を占める一方、初回10秒以内の離脱が多いため、悩みと変化を画像で即時に伝える必要があります。</p><code>30代女性が共感しやすい、清潔感のある目元のクローズアップ。疲れて見える悩みから、自然で上品な印象へ変化する期待感を表現。余白を残し、初回価格が読みやすい構図。</code></article><article><b>02　オファー</b><p><strong>根拠：</strong>料金プラン到達後の離脱率は31.4%で最も高い状態です。初回価格と通常価格の違い、予約の手軽さを一画面で理解できる必要があります。</p><code>初回限定5,500円を最も大きく表示。通常価格との差額と「24時間Web予約OK」を添え、特典の期限と予約の簡単さが一目で伝わるデザイン。</code></article><article><b>03　CTA</b><p><strong>根拠：</strong>CTAクリック率は15.2%ですが、クリック後のフォーム離脱は22.1%です。「予約」より先に空き状況を確認できる安心感を伝えることで心理的負担を下げます。</p><code>CTA文言は「LINEで空き状況を確認する」。補足に「24時間受付・1分で予約完了」を置き、緑を基調に安心感と押しやすさを持たせる。</code></article></div></section>`);}
   }
   const labels={dashboard:'管理者画面 / ダッシュボード',production:'新規LP制作一覧',lps:'管理者画面 / クライアント一覧','ga4-admin':'管理者画面 / GA4接続確認','api-logs':'管理者画面 / APIログ',client:'個別クライアント画面 / 概要',detail:'LP詳細', 'initial-production':'個別クライアント画面 / 初期LP制作','customer-info':'個別クライアント画面 / 顧客情報','initial-settings':'個別クライアント画面 / 初期設定','lp-variants':'個別クライアント画面 / LP一覧','meta-ads':'個別クライアント画面 / META広告','google-ads':'個別クライアント画面 / Google広告',analysis:'LP詳細 / 分析',proposals:'LP詳細 / 改善提案',versions:'LP詳細 / バージョン管理',history:'LP詳細 / 公開履歴',alerts:'管理者画面 / アラート',hq:'管理者画面 / 本部管理',settings:'管理者画面 / 設定'};
-  crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}${demoMenus[page]?'（デモ）':''}`;
+  crumb.innerHTML=`LP管理 <span>/</span> ${(page==='mcp-connections'?'AI・MCP接続':labels[page])||labels.lps}${demoMenus[page]?'（デモ）':''}`;
   document.querySelectorAll('[data-page]').forEach(link=>link.classList.toggle('active',link.dataset.page===page));
   document.querySelectorAll('[data-detail-page]').forEach(link=>link.classList.toggle('active',link.dataset.detailPage===page));
-  const adminPages=['google-setup','client-onboarding','dashboard','lps','ga4-admin','api-logs','alerts','production','hq','settings'];
+  const adminPages=['mcp-connections','google-setup','client-onboarding','dashboard','lps','ga4-admin','api-logs','alerts','production','hq','settings'];
   document.querySelector('.nav').classList.toggle('page-mode-hidden',!adminPages.includes(page));
   document.querySelector('.detail-nav').classList.toggle('page-mode-hidden',adminPages.includes(page));
   document.querySelector('.lp-select').classList.toggle('page-mode-hidden',adminPages.includes(page));
@@ -2211,7 +2212,7 @@ function enhancedButtons(){
 }
 function enhancedRenderWithDetailMenu(){
   const auth=currentAuth()
-  const views={'google-setup':googleSetupView,'client-onboarding':clientOnboarding,dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':registeredCustomerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts:registeredAlerts,hq,settings:operationalSettings}
+  const views={'mcp-connections':mcpConnectionsView,'google-setup':googleSetupView,'client-onboarding':clientOnboarding,dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':registeredCustomerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts:registeredAlerts,hq,settings:operationalSettings}
   page=location.hash.replace('#','')||'lps'
   if((page==='ga4-admin'||page==='api-logs'||page==='user-settings')&&!auth.isAdmin){
     page='dashboard'
@@ -2224,10 +2225,10 @@ function enhancedRenderWithDetailMenu(){
   if(page==='api-logs') loadApiLogData()
   if(page==='user-settings') loadUserSettingsData()
   const labels={dashboard:'管理者画面 / ダッシュボード',production:'新規LP制作一覧',lps:'管理者画面 / クライアント一覧','ga4-admin':'管理者画面 / GA4接続確認','api-logs':'管理者画面 / APIログ','user-settings':'管理者画面 / ユーザー設定',client:'個別クライアント画面 / 概要',detail:'LP詳細 / サマリー','initial-production':'個別クライアント画面 / 初期LP制作','customer-info':'個別クライアント画面 / 顧客情報','initial-settings':'個別クライアント画面 / 初期設定','lp-variants':'個別クライアント画面 / LP一覧','meta-ads':'個別クライアント画面 / META広告','google-ads':'個別クライアント画面 / Google広告',analysis:'LP詳細 / GA,分析',proposals:'LP詳細 / 改善点の洗い出し',execution:'LP詳細 / 修正実行',versions:'LP詳細 / バージョン管理',history:'LP詳細 / 公開履歴',alerts:'管理者画面 / アラート',hq:'管理者画面 / 本部管理',settings:'管理者画面 / 設定'}
-  crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}${demoMenus[page]?'（デモ）':''}`
+  crumb.innerHTML=`LP管理 <span>/</span> ${(page==='mcp-connections'?'AI・MCP接続':labels[page])||labels.lps}${demoMenus[page]?'（デモ）':''}`
   document.querySelectorAll('[data-page]').forEach(link=>link.classList.toggle('active',link.dataset.page===page))
   document.querySelectorAll('[data-detail-page]').forEach(link=>link.classList.toggle('active',link.dataset.detailPage===page))
-  const adminPages=['google-setup','client-onboarding','dashboard','lps','ga4-admin','api-logs','user-settings','alerts','production','hq','settings']
+  const adminPages=['mcp-connections','google-setup','client-onboarding','dashboard','lps','ga4-admin','api-logs','user-settings','alerts','production','hq','settings']
   document.querySelector('.nav').classList.toggle('page-mode-hidden',!adminPages.includes(page))
   document.querySelector('.detail-nav').classList.toggle('page-mode-hidden',adminPages.includes(page))
   document.querySelector('.lp-select').classList.toggle('page-mode-hidden',adminPages.includes(page))
@@ -2415,3 +2416,14 @@ function bindOnboardingDropzone(){
 }
 
 if(new URLSearchParams(location.search).get('measurement_setup')==='1'||sessionStorage.getItem('ailp-google-return')==='1'){sessionStorage.removeItem('ailp-google-return');history.replaceState(null,'',location.pathname+'#google-setup');page='google-setup';renderWithDetailMenu()}
+
+function mcpConnectionsView(){
+ setTimeout(async()=>{const root=document.querySelector('#mcp-connections-root');if(!root)return;try{const mod=await import('/ailp-management/public/mcp.js');await mod.mount(root,{supabase:currentAuth().supabase,isAdmin:currentAuth().isAdmin})}catch(error){root.textContent=error.message}},0)
+ return '<div id="mcp-connections-root">AI接続を読み込んでいます…</div>'
+}
+if(sessionStorage.getItem('ailp-mcp-request')){history.replaceState(null,'',location.pathname+'#mcp-connections');page='mcp-connections';renderWithDetailMenu()}
+const mcpTargetLp=new URLSearchParams(location.search).get('mcp_lp')
+if(mcpTargetLp){
+ const targetPage=location.hash.slice(1)
+ loadDashboardData().then(()=>{const row=currentDashboardRows().find(row=>row.lp_project_id===mcpTargetLp);if(!row){notice('このLPへのアクセス権がありません。');go('lps');return}setSelectedFromRow(row);if(targetPage==='google-setup')sessionStorage.setItem('ailp-google-lp',mcpTargetLp);history.replaceState(null,'',location.pathname+'#'+targetPage);go(['detail','proposals','execution','google-setup'].includes(targetPage)?targetPage:'detail')})
+}

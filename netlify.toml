@@ -1,3 +1,21 @@
 [build]
   command = "npm run build"
   publish = "dist"
+
+[[redirects]]
+  from = "/ailp-mcp/*"
+  to = "https://mgawpujvandftyslmnxf.supabase.co/functions/v1/ailp-mcp/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server/ailp-mcp"
+  to = "https://mgawpujvandftyslmnxf.supabase.co/functions/v1/ailp-mcp/oauth-metadata"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/ailp-mcp/mcp"
+  to = "https://mgawpujvandftyslmnxf.supabase.co/functions/v1/ailp-mcp/resource-metadata"
+  status = 200
+  force = true

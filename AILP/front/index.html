@@ -286,6 +286,7 @@
         <a href="#alerts" data-page="alerts"><i>♧</i>アラート <b class="danger" hidden>0</b></a>
         <a href="#hq" data-page="hq" class="hq-nav-link"><i>▦</i>本部管理（デモ）</a>
         <a href="#settings" data-page="settings"><i>⚙</i>設定</a>
+        <a href="#mcp-connections" data-page="mcp-connections"><i>⇄</i>AI・MCP接続</a>
       </nav>
       <nav class="detail-nav" aria-label="個別クライアント画面メニュー">
         <div class="detail-nav-title">個別クライアント画面</div>
@@ -306,6 +307,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>const mcpRequest=new URLSearchParams(location.search).get('mcp_request');if(mcpRequest&&/^[0-9a-f-]{36}$/i.test(mcpRequest))sessionStorage.setItem('ailp-mcp-request',mcpRequest);</script>
   <script type="module" src="./public/auth.js"></script>
 </body>
 </html>

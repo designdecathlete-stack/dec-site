@@ -1,5 +1,9 @@
 project_id = "ailp-manager"
 
+[functions.ailp-mcp]
+# OAuth discovery is public. The handler verifies dedicated MCP tokens on every tool request.
+verify_jwt = false
+
 [functions.ga4-sync]
 verify_jwt = false
 
