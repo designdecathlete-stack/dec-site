@@ -2147,7 +2147,7 @@ function enhancedButtons(){
       else if(action==='analyze-run'){ runLpAnalysis() }
       else if(action==='vps-propose'){ requestCodexProposal() }
       else if(action==='vps-apply-draft'){ enqueueLpJob('apply_to_draft',{push:true,html_executor:'codex'}) }
-      else if(action==='client-add'){onboardingState.step=1;onboardingState.values={};onboardingState.zipFile=null;onboardingState.zipMessage='';onboardingState.zipError=false;onboardingState.message='';onboardingState.error='';go('client-onboarding')}
+      else if(action==='client-add'){onboardingState.step=1;onboardingState.values={};onboardingState.zipFile=null;onboardingState.zipMessage='';onboardingState.zipError=false;onboardingState.message='';onboardingState.error='';onboardingState.conflictClient=null;go('client-onboarding')}
       else if(action==='client-setup'){if(button.dataset.lpId)setSelectedLpFromId(button.dataset.lpId);openGoogleSetup()}
       else if(action==='lp-add-copy'){ createLpVariant('copy_current_lp') }
       else if(action==='lp-add-template'){ createLpVariant('template') }
@@ -2243,6 +2243,8 @@ function enhancedRenderWithDetailMenu(){
   enhancedSyncLpPicker()
   enhancedButtons()
   bindOnboardingDropzone()
+  const sourceSelect=document.querySelector('[data-onboard="source"]')
+  if(sourceSelect)sourceSelect.onchange=()=>{onboardingCapture();document.querySelector('[data-onboarding-zip]').hidden=sourceSelect.value==='sample';document.querySelector('[data-onboarding-sample]').hidden=sourceSelect.value!=='sample'}
   document.querySelectorAll('[data-onboarding-action]').forEach(b=>b.onclick=()=>onboardingAction(b.dataset.onboardingAction))
   bindProductionActions()
   syncDetailAutoRefresh()
@@ -2288,10 +2290,21 @@ renderWithDetailMenu();
 
 
 
+function onboardingErrorMessage(error){
+ const message=String(error?.message||error||'処理に失敗しました。')
+ if(error?.code==='23505'||message.includes('clients_slug_key'))return 'このURL名は既に使われています。既存クライアントを開くか、戻って別のURL名に変更してください。'
+ return message
+}
+async function checkOnboardingSlug(slug){
+ onboardingState.conflictClient=null
+ const {data,error}=await currentAuth().supabase.from('clients').select('id,name,slug').eq('slug',slug).maybeSingle()
+ if(error)throw error
+ if(data){onboardingState.conflictClient=data;throw new Error(`URL名「${slug}」は「${data.name}」で登録済みです。既存クライアントを開くか、戻って別のURL名に変更してください。`)}
+}
 async function onboardingApi(action,payload={}){
  const auth=currentAuth();const session=await auth.supabase.auth.getSession()
  const response=await fetch('/.netlify/functions/ailp-onboarding',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,payload,access_token:session.data.session?.access_token})})
- const result=await response.json();if(result.error==='VPS APIが未設定です。')return onboardingDirect(action,payload);if(!response.ok||!result.ok)throw new Error(result.error||'登録に失敗しました。');return result
+ const result=await response.json();if(result.error==='VPS APIが未設定です。')return onboardingDirect(action,payload);if(!response.ok||!result.ok)throw new Error(onboardingErrorMessage({message:result.error||'登録に失敗しました。'}));return result
 }
 function onboardingCapture(){document.querySelectorAll('[data-onboard]').forEach(el=>{if(el.type!=='file')onboardingState.values[el.dataset.onboard]=el.value})}
 function onboardingField(key,label,type='text',placeholder=''){return `<label>${label}<input data-onboard="${key}" type="${type}" value="${escapeHtml(onboardingState.values[key]||'')}" placeholder="${escapeHtml(placeholder)}" ${onboardingState.busy?'disabled':''}></label>`}
@@ -2305,24 +2318,26 @@ function clientOnboarding(){
  const nav=`<p>① クライアント情報 → ② LP追加 → ③ GA4 → ④ GTM</p>`
  let body=''
  if(s.step===1)body=`<h2>① クライアント情報</h2>${onboardingField('name','クライアント名（必須）')}${onboardingField('slug','URL名（必須・英小文字、数字、ハイフン）','text','例：new-salon')}<small>公開先は /URL名/lp1/ です。登録後は変更できません。</small>${onboardingField('contact','担当者（任意）')}${onboardingField('email','メールアドレス（任意）','email')}<button class="primary" data-onboarding-action="next" ${s.busy?'disabled':''}>次へ：LP追加</button>`
- if(s.step===2)body=`<h2>② 最初のLPを追加</h2><label>作成方法<select data-onboard="source"><option value="zip" ${s.values.source!=='sample'?'selected':''}>既存LPのZIPをアップロード</option><option value="sample" ${s.values.source==='sample'?'selected':''}>シンプルなサンプルから作成</option></select></label><div data-zip-dropzone role="button" tabindex="${s.busy?'-1':'0'}" aria-disabled="${s.busy}" aria-label="ZIPファイルをドロップ、またはクリックして選択" style="border:2px dashed #8baee5;border-radius:14px;padding:28px;text-align:center;background:#f4f8ff;cursor:${s.busy?'wait':'pointer'}"><strong>ここにZIPをドロップ</strong><p>またはクリックしてファイルを選択</p><small>ZIP形式・3MB以下・1ファイル</small><input type="file" data-onboard="zip" accept=".zip,application/zip" hidden ${s.busy?'disabled':''}></div><p data-zip-feedback role="status" style="white-space:pre-wrap;color:${s.zipError?'#b42318':'#245b3b'}">${escapeHtml(s.zipMessage||'ファイル未選択')}</p><p>HTML・CSS・JS・画像をまとめたZIPを選択してください。ZIPは3MB以下、展開後30MB・500ファイル以内です。</p><table><thead><tr><th>ファイル・フォルダ</th><th>必須／任意</th><th>説明</th></tr></thead><tbody><tr><td>index.html</td><td><strong>必須</strong></td><td>LP本体です。</td></tr><tr><td>CSSファイル</td><td>任意</td><td>HTML内に書いている場合は不要です。</td></tr><tr><td>JSファイル</td><td>任意</td><td>使わない場合やHTML内に書いている場合は不要です。</td></tr><tr><td>画像ファイル</td><td>任意</td><td>LPで使用している画像を同梱してください。</td></tr><tr><td>フォント・動画など</td><td>任意</td><td>LPから参照している場合は同梱してください。</td></tr></tbody></table><p><strong>HTML・CSSから参照しているローカルファイルは、すべて同梱が必要です。</strong>フォルダ名は自由ですが、参照先と一致させてください。</p><p>CSS・JSを別ファイルに分ける必要はありません。marrのようにHTML内に書いている場合は、次の構成でアップロードできます。</p><pre>index.html  ← 必須\nimages/     ← 使用している画像を同梱</pre><p>index.htmlを含むフォルダをZIPに圧縮します。リンクは相対パスにしてください。PHPなどサーバーで動くプログラムには対応しません。</p><p>サーバーで形式・パス・参照ファイルを検査します。問題があれば不足ファイル名と修正箇所を表示します。</p><p>サンプルは編集用のひな型です。公開前にサービス内容・料金・予約先を設定してください。</p><button class="secondary" data-onboarding-action="back" ${s.busy?'disabled':''}>戻る</button> <button class="primary" data-onboarding-action="create" ${s.busy?'disabled':''}>${s.busy?'検査・登録中…':'登録してプレビューを作成'}</button>`
- if(s.step===3)body=`<h2>③ GA4の設定</h2><button class="primary" data-onboarding-action="auto-google">Google接続でGA4・GTMを自動設定</button><p>下の手動設定の代わりに、Google認証からまとめて設定できます。</p><ol><li><a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analyticsを開く</a>（<a href="https://support.google.com/analytics/answer/9305788?hl=ja" target="_blank" rel="noopener">権限設定の公式手順</a>）。既存プロパティを使用するか、管理画面からプロパティとウェブデータストリームを作成します。</li><li>「管理 → プロパティの詳細」から数字のProperty IDを確認します。</li><li>「管理 → データストリーム → 対象のウェブストリーム」からG-で始まる測定IDを確認します。</li><li>「管理 → プロパティのアクセス管理 → ＋ → ユーザーを追加」で下のサービスアカウントを「閲覧者」として追加します。人への招待とは別の設定です。</li></ol><label>システムのサービスアカウント<input readonly value="${escapeHtml(s.serviceEmail||'メール未取得：管理者に接続用メールの設定を依頼してください。')}"></label>${s.serviceEmail?'<button class="secondary" data-onboarding-action="copy">メールをコピー</button>':''}${onboardingField('property_id','Property ID（数字）','text','123456789')}${onboardingField('measurement_id','測定ID（G-から始まる）','text','G-XXXXXXXXXX')}<p>Property IDはデータ取得用、測定IDはタグの送信先です。同じプロパティの値を入力してください。</p><button class="primary" data-onboarding-action="ga4-save" ${s.busy?'disabled':''}>保存して接続テスト</button> <button class="secondary" data-onboarding-action="skip-ga4">あとで設定してGTMへ</button>`
+ if(s.step===2)body=`<h2>② 最初のLPを追加</h2><label>作成方法<select data-onboard="source" ${s.busy?'disabled':''}><option value="zip" ${s.values.source!=='sample'?'selected':''}>既存LPのZIPをアップロード</option><option value="sample" ${s.values.source==='sample'?'selected':''}>シンプルなサンプルから作成</option></select></label><div data-onboarding-zip ${s.values.source==='sample'?'hidden':''}><div data-zip-dropzone role="button" tabindex="${s.busy?'-1':'0'}" aria-disabled="${s.busy}" aria-label="ZIPファイルをドロップ、またはクリックして選択" style="border:2px dashed #8baee5;border-radius:14px;padding:28px;text-align:center;background:#f4f8ff;cursor:${s.busy?'wait':'pointer'}"><strong>ここにZIPをドロップ</strong><p>またはクリックしてファイルを選択</p><small>ZIP形式・3MB以下・1ファイル</small><input type="file" data-onboard="zip" accept=".zip,application/zip" hidden ${s.busy?'disabled':''}></div><p data-zip-feedback role="status" style="white-space:pre-wrap;color:${s.zipError?'#b42318':'#245b3b'}">${escapeHtml(s.zipMessage||'ファイル未選択')}</p><p>HTML・CSS・JS・画像をまとめたZIPを選択してください。ZIPは3MB以下、展開後30MB・500ファイル以内です。</p><table><thead><tr><th>ファイル・フォルダ</th><th>必須／任意</th><th>説明</th></tr></thead><tbody><tr><td>index.html</td><td><strong>必須</strong></td><td>LP本体です。</td></tr><tr><td>CSSファイル</td><td>任意</td><td>HTML内に書いている場合は不要です。</td></tr><tr><td>JSファイル</td><td>任意</td><td>使わない場合やHTML内に書いている場合は不要です。</td></tr><tr><td>画像ファイル</td><td>任意</td><td>LPで使用している画像を同梱してください。</td></tr><tr><td>フォント・動画など</td><td>任意</td><td>LPから参照している場合は同梱してください。</td></tr></tbody></table><p><strong>HTML・CSSから参照しているローカルファイルは、すべて同梱が必要です。</strong>フォルダ名は自由ですが、参照先と一致させてください。</p><p>CSS・JSを別ファイルに分ける必要はありません。marrのようにHTML内に書いている場合は、次の構成でアップロードできます。</p><pre>index.html  ← 必須\nimages/     ← 使用している画像を同梱</pre><p>index.htmlを含むフォルダをZIPに圧縮します。リンクは相対パスにしてください。PHPなどサーバーで動くプログラムには対応しません。</p><p>サーバーで形式・パス・参照ファイルを検査します。問題があれば不足ファイル名と修正箇所を表示します。</p></div><p data-onboarding-sample ${s.values.source==='sample'?'':'hidden'}>サンプルは編集用のひな型です。ZIPは不要です。公開前にサービス内容・料金・予約先を設定してください。</p><button class="secondary" data-onboarding-action="back" ${s.busy?'disabled':''}>戻る</button> <button class="primary" data-onboarding-action="create" ${s.busy?'disabled':''}>${s.busy?'検査・登録中…':'登録してプレビューを作成'}</button>`
+ if(s.step===3)body=`<h2>③ GA4の設定</h2><button class="primary" data-onboarding-action="auto-google">Google接続でGA4・GTMを自動設定</button><p>下の手動設定の代わりに、Google認証からまとめて設定できます。</p><ol><li><a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analyticsを開く</a>（<a href="https://support.google.com/analytics/answer/9305788?hl=ja" target="_blank" rel="noopener">権限設定の公式手順</a>）。既存プロパティを使用するか、管理画面からプロパティとウェブデータストリームを作成します。</li><li>「管理 → プロパティの詳細」から数字のProperty IDを確認します。</li><li>「管理 → データストリーム → 対象のウェブストリーム」からG-で始まる測定IDを確認します。</li><li>「管理 → プロパティのアクセス管理 → ＋ → ユーザーを追加」で下のサービスアカウントを「閲覧者」として追加します。人への招待とは別の設定です。</li></ol><label>システムのサービスアカウント<div style="display:flex;align-items:center;gap:8px"><input readonly aria-label="サービスアカウント" style="flex:1;min-width:0" value="${escapeHtml(s.serviceEmail||'未取得：管理者に接続用アカウントの設定を依頼してください。')}">${s.serviceEmail?'<button type="button" class="secondary" style="flex:0 0 auto;width:auto;white-space:nowrap" data-onboarding-action="copy">コピー</button>':''}</div></label>${onboardingField('property_id','Property ID（数字）','text','123456789')}${onboardingField('measurement_id','測定ID（G-から始まる）','text','G-XXXXXXXXXX')}<p>Property IDはデータ取得用、測定IDはタグの送信先です。同じプロパティの値を入力してください。</p><button class="primary" data-onboarding-action="ga4-save" ${s.busy?'disabled':''}>保存して接続テスト</button> <button class="secondary" data-onboarding-action="skip-ga4">あとで設定してGTMへ</button>`
  if(s.step===4)body=`<h2>④ GTMでクリック・スクロールを計測</h2><ol><li><a href="https://tagmanager.google.com/" target="_blank" rel="noopener">GTMを開く</a>（<a href="https://support.google.com/tagmanager/answer/7679218?hl=ja" target="_blank" rel="noopener">スクロール設定の公式手順</a>）。クライアントのコンテナに担当者のGoogleアカウントを招待します。公開まで行う担当者には公開権限が必要です。サービスアカウントの招待は不要です。</li><li>GTM-で始まるContainer IDを下に保存します。GTM画面の設置コード2つをLPのhead内とbody開始直後に設置します。IDの保存だけでは設置されません。</li><li>「変数 → 設定」でPage Path・Click URL・Click Text・Scroll Depth Thresholdを有効にします。</li><li>Googleタグを作成し、測定IDを入力して全ページで発火させます。既存タグがあれば二重に作成しません。</li><li>以下のGA4イベントタグとトリガーを作成します。測定IDにはClick URLではなくG-から始まるIDを入力します。</li></ol><table><thead><tr><th>イベント名</th><th>トリガー</th><th>条件・パラメータ</th></tr></thead><tbody><tr><td>ailp_line_click</td><td>クリック：リンクのみ</td><td>Page Path「含む」<code>${setupPath}</code><br>＋ Click URL「含む」<code>line.me</code> または <code>lin.ee</code></td></tr><tr><td>ailp_reservation_click</td><td>クリック：リンクのみ</td><td>Page Path「含む」<code>${setupPath}</code><br>＋ Click URL「含む」実際の予約先URL</td></tr>${[25,50,75,90].map(n=>`<tr><td>ailp_scroll_${n}</td><td>スクロール距離：縦 ${n}%</td><td>Page Path「含む」<code>${setupPath}</code><br>縦方向スクロール ${n}%<br>scroll_percent = ${n}</td></tr>`).join('')}</tbody></table><p>登録済みURLパス：<code>${setupPath}</code>。すべてのトリガーにこのPage Path条件を設定します。LINEは「Page Path ＋ Click URLにline.meを含む」と「Page Path ＋ Click URLにlin.eeを含む」の2つのトリガーを作り、同じLINEイベントタグに割り当てます。1つのトリガー内でline.meとlin.eeを両方必須にしないでください。スクロールは「一部のページ」でPage Path条件を指定します。各パーセントのタグには該当する閾値のトリガーだけを割り当ててください。</p><p>共通パラメータ：page_path = {{Page Path}}。クリックには click_url = {{Click URL}}、click_text = {{Click Text}} を追加します。CTA全体も数える場合だけ ailp_cta_click を追加し、LINE・予約との合計で二重計上しないようにします。</p><ol start="6"><li>「プレビュー」で対象LPを開き、各クリック・深度で正しいタグが1回発火するか確認します。</li><li>GA4のDebugViewで受信を確認し、GTMの「公開」を実行します。</li><li>実データの集計反映後に管理画面のGA4データを更新します。予約クリックは予約完了とは別の指標です。</li></ol>${onboardingField('gtm_id','Container ID','text','GTM-XXXXXXX')}<p>ID保存と実際のタグ設置・発火確認は別です。設定後はLP詳細のプレビューで確認してください。</p><button class="primary" data-onboarding-action="gtm-save" ${s.busy?'disabled':''}>IDを保存</button> <button class="secondary" data-onboarding-action="finish">LP詳細・作成状況を開く</button> <button class="secondary" data-onboarding-action="ga4">GA4設定へ戻る</button>`
- return `<div class="back" onclick="go('lps')">‹ クライアント一覧</div><h1>クライアント追加・設定</h1>${nav}<section class="panel section-card"><div class="ga4-field-list">${body}</div>${s.message?`<p role="status">${escapeHtml(s.message)}${s.busy?loadingDots():''}</p>`:''}${s.error?`<div class="ga4-empty" role="alert" style="white-space:pre-wrap">${escapeHtml(s.error)}</div>`:''}</section>`
+ return `<div class="back" onclick="go('lps')">‹ クライアント一覧</div><h1>クライアント追加・設定</h1>${nav}<section class="panel section-card"><div class="ga4-field-list">${body}</div>${s.message?`<p role="status">${escapeHtml(s.message)}${s.busy?loadingDots():''}</p>`:''}${s.error?`<div class="ga4-empty" role="alert" style="white-space:pre-wrap">${escapeHtml(s.error)}${s.conflictClient?'<button class="secondary" data-onboarding-action="existing-client">既存クライアントのLP一覧を開く</button>':''}</div>`:''}</section>`
 }
 async function onboardingAction(action){
  const s=onboardingState;if(s.busy)return;onboardingCapture();s.error=''
  try{
+  if(action==='existing-client'){const existing=s.conflictClient;if(!existing)return;await loadDashboardData(true);const row=dashboardState.rows.find(row=>row.client_id===existing.id);if(row){setSelectedFromRow(row);go('lp-variants');return}throw new Error('このクライアントにはLPがありません。別のURL名で登録するか、管理者に登録状態の確認を依頼してください。')}
   if(action==='auto-google'){sessionStorage.setItem('ailp-google-lp',s.lpId);go('google-setup');return}
-  if(action==='next'){if(!s.values.name||! /^[a-z][a-z0-9-]{1,49}$/.test(s.values.slug||''))throw new Error('クライアント名とURL名を入力してください。URL名は英小文字で始め、2〜50文字です。');s.step=2}
+  if(action==='next'){if(!s.values.name||! /^[a-z][a-z0-9-]{1,49}$/.test(s.values.slug||''))throw new Error('クライアント名とURL名を入力してください。URL名は英小文字で始め、2〜50文字です。');s.busy=true;s.message='URL名を確認中です…';renderWithDetailMenu();await checkOnboardingSlug(s.values.slug);s.message='';s.step=2}
   if(action==='back')s.step=1
   if(action==='create'){
    if(s.zipChecking)throw new Error('ZIPを検査中です。検査が終わるまでお待ちください。')
    if((s.values.source||'zip')==='zip'&&!s.zipFile)throw new Error('検査OKのZIPファイルを選択してください。')
+   s.busy=true;s.message='URL名を確認中です…';renderWithDetailMenu();await checkOnboardingSlug(s.values.slug)
    const source=s.values.source||'zip';let zip=''
    if(source==='zip'){const file=s.zipFile||document.querySelector('[data-onboard="zip"]').files[0];if(!file||!file.name.toLowerCase().endsWith('.zip'))throw new Error('ZIPファイルを選択してください。');if(file.size>3*1024*1024)throw new Error('ZIPは3MB以下に圧縮してください。');zip=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}
-   s.busy=true;s.message='ZIP検査・クライアント登録中です…';renderWithDetailMenu()
-   const result=await onboardingApi('create',{...s.values,source,zip});s.lpId=result.lp_project_id;s.step=3;s.message='登録済み。プレビューを作成中です。GA4・GTMの設定を進められます。';await loadDashboardData(true);const selectedRow=dashboardState.rows.find(r=>r.lp_project_id===s.lpId);if(selectedRow)setSelectedFromRow(selectedRow);const info=await onboardingApi('info');s.serviceEmail=info.service_email
+   s.busy=true;s.message=source==='sample'?'サンプル用クライアント・LPを登録中です…':'ZIP検査・クライアント登録中です…';renderWithDetailMenu()
+   const result=await onboardingApi('create',{...s.values,source,zip});s.lpId=result.lp_project_id;s.step=3;s.message='登録済み。プレビューを作成中です。GA4・GTMの設定を進められます。';await loadDashboardData(true);const selectedRow=dashboardState.rows.find(r=>r.lp_project_id===s.lpId);if(selectedRow)setSelectedFromRow(selectedRow);try{const info=await onboardingApi('info');s.serviceEmail=info.service_email}catch{s.serviceEmail='ailp-management-ga4@ailp-system.iam.gserviceaccount.com'}
   }
   if(action==='copy'){await navigator.clipboard.writeText(s.serviceEmail);notice('コピーしました。')}
   if(action==='ga4-save'||action==='gtm-save'){
@@ -2332,7 +2347,7 @@ async function onboardingAction(action){
   if(action==='skip-ga4')s.step=4
   if(action==='ga4')s.step=3
   if(action==='finish'){go('execution');return}
- }catch(error){s.error=error.message||'処理に失敗しました。'}finally{s.busy=false;renderWithDetailMenu()}
+ }catch(error){s.message='';s.error=onboardingErrorMessage(error)}finally{s.busy=false;renderWithDetailMenu()}
 }
 async function openClientSetup(){
  const row=getSelectedDashboardRow();onboardingState.lpId=row.lp_project_id;onboardingState.step=3;onboardingState.values={};
@@ -2351,10 +2366,20 @@ async function onboardingDirect(action,p){
   await checked(db.from('lp_analytics_settings').upsert({lp_project_id:p.lp_id,ga4_property_id:p.property_id||null,ga4_measurement_id:p.measurement_id||null,gtm_container_id:p.gtm_id||null,ga4_page_path:`/${lp.folder_path}/`,is_active:Boolean(p.property_id),event_mappings:mappings},{onConflict:'lp_project_id'}));return {ok:true}
  }
  if(action!=='create')throw new Error('不明な操作です。')
+ if(!String(p.name||'').trim()||! /^[a-z][a-z0-9-]{1,49}$/.test(p.slug||''))throw new Error('クライアント名とURL名を確認してください。')
+ if(!['zip','sample'].includes(p.source))throw new Error('LPの作成方法を選択してください。')
  if(p.source==='zip'){const validator=await import('/ailp-management/public/upload-check.js');validator.checkZip(p.zip)}
- const client=await checked(db.from('clients').insert({name:p.name.trim(),slug:p.slug,notes:JSON.stringify({contact:p.contact||'',email:p.email||''})}).select('id').single());let lp;
- try{const folder=p.slug+'/lp1';lp=await checked(db.from('lp_projects').insert({client_id:client.id,name:p.name+' LP1',slug:'lp1',folder_path:folder,public_url:'https://dec-site.netlify.app/'+folder+'/',ga4_page_path:'/'+folder+'/',status:'active',lp_number:1,is_primary:true,creation_method:p.source==='zip'?'import':'template'}).select('id').single());const job=await checked(db.from('lp_jobs').insert({lp_project_id:lp.id,job_type:'apply_to_draft',payload:{onboarding:true,source:p.source,upload_input:{source:p.source,zip:p.zip||'',name:p.name}},status:'queued'}).select('*').single());return {ok:true,lp_project_id:lp.id,client_id:client.id,job}}
- catch(error){if(lp)await db.from('lp_projects').delete().eq('id',lp.id);await db.from('clients').delete().eq('id',client.id);throw error}
+ await checkOnboardingSlug(p.slug)
+ const client=await checked(db.from('clients').insert({name:p.name.trim(),slug:p.slug,notes:JSON.stringify({contact:p.contact||'',email:p.email||''})}).select('id').single());let lp;const jobId=crypto.randomUUID();
+ try{const folder=p.slug+'/lp1';lp=await checked(db.from('lp_projects').insert({client_id:client.id,name:p.name+' LP1',slug:'lp1',folder_path:folder,public_url:'https://dec-site.netlify.app/'+folder+'/',ga4_page_path:'/'+folder+'/',status:'active',lp_number:1,is_primary:true,creation_method:p.source==='zip'?'import':'template'}).select('id').single());const job=await checked(db.from('lp_jobs').insert({id:jobId,lp_project_id:lp.id,job_type:'apply_to_draft',payload:{onboarding:true,source:p.source,upload_input:{source:p.source,zip:p.zip||'',name:p.name}},status:'queued'}).select('*').single());return {ok:true,lp_project_id:lp.id,client_id:client.id,job}}
+ catch(error){
+  const receipt=await db.from('lp_jobs').select('*').eq('id',jobId).maybeSingle()
+  if(receipt.error)throw new Error('登録結果を確認できませんでした。既存クライアントのLP一覧で作成状況を確認してください。')
+  if(receipt.data)return {ok:true,job:receipt.data,lp_project_id:lp.id,client_id:client.id}
+  const cleanup=await db.from('clients').delete().eq('id',client.id)
+  if(cleanup.error)throw new Error('登録を完了できませんでした。登録データが残っているため、既存クライアントの状態を確認してください。')
+  throw error
+ }
 }
 
 function bindOnboardingDropzone(){

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {checkZip} from './lp-upload.js'
-import {writeFile,mkdir,readFile} from 'node:fs/promises'
-import {join} from 'node:path'
+import {readFile} from 'node:fs/promises'
 export async function onboardingRequest({body,supabase,config}) {
  const {data:auth,error}=await supabase.auth.getUser(body.access_token||'')
  if(error||!auth.user)throw new Error('ログインし直してください。')
@@ -23,15 +22,30 @@ export async function onboardingRequest({body,supabase,config}) {
  if(!String(p.name||'').trim()||! /^[a-z][a-z0-9-]{1,49}$/.test(p.slug||''))throw new Error('名前と英小文字・数字・ハイフンのURL名を入力してください。')
  if(p.source!=='sample'&&p.source!=='zip')throw new Error('LPの作成方法を選択してください。')
  if(p.source==='zip')checkZip(p.zip)
- const client=await supabase.from('clients').insert({name:p.name.trim(),slug:p.slug,notes:JSON.stringify({contact:p.contact||'',email:p.email||'',onboarding:true})}).select('id').single();if(client.error)throw client.error
- const folder=`${p.slug}/lp1`
- const lp=await supabase.from('lp_projects').insert({client_id:client.data.id,name:`${p.name} LP1`,slug:'lp1',folder_path:folder,public_url:`https://dec-site.netlify.app/${folder}/`,ga4_page_path:`/${folder}/`,status:'active',lp_number:1,is_primary:true,creation_method:p.source==='zip'?'import':'template'}).select('id').single()
- if(lp.error){await supabase.from('clients').delete().eq('id',client.data.id);throw lp.error}
- const jobId=randomUUID()
- const dir=join(config.workspaceRoot,'onboarding');await mkdir(dir,{recursive:true});await writeFile(join(dir,jobId+'.json'),JSON.stringify({source:p.source,zip:p.zip||'',name:p.name}))
- const result=await supabase.from('lp_jobs').insert({id:jobId,lp_project_id:lp.data.id,job_type:'apply_to_draft',payload:{onboarding:true,source:p.source,client_name:p.name},status:'queued'}).select('*').single()
- if(result.error)throw result.error
- return {job:result.data,lp_project_id:lp.data.id,client_id:client.data.id}
+ return createOnboardingRecords(supabase,p)
+}
+export async function createOnboardingRecords(supabase,p){
+ const checked=async q=>{const r=await q;if(r.error)throw r.error;return r.data}
+ const duplicate=await checked(supabase.from('clients').select('id').eq('slug',p.slug).maybeSingle())
+ const conflict=()=>new Error('このURL名は既に使われています。既存クライアントを開くか、別のURL名に変更してください。')
+ if(duplicate)throw conflict()
+ const created=await supabase.from('clients').insert({name:p.name.trim(),slug:p.slug,notes:JSON.stringify({contact:p.contact||'',email:p.email||'',onboarding:true})}).select('id').single()
+ if(created.error){if(created.error.code==='23505')throw conflict();throw created.error}
+ const client=created.data,jobId=randomUUID();let lp
+ try{
+  const folder=p.slug+'/lp1'
+  lp=await checked(supabase.from('lp_projects').insert({client_id:client.id,name:p.name.trim()+' LP1',slug:'lp1',folder_path:folder,public_url:'https://dec-site.netlify.app/'+folder+'/',ga4_page_path:'/'+folder+'/',status:'active',lp_number:1,is_primary:true,creation_method:p.source==='zip'?'import':'template'}).select('id').single())
+  const job=await checked(supabase.from('lp_jobs').insert({id:jobId,lp_project_id:lp.id,job_type:'apply_to_draft',payload:{onboarding:true,source:p.source,client_name:p.name,upload_input:{source:p.source,zip:p.zip||'',name:p.name}},status:'queued'}).select('*').single())
+  return {job,lp_project_id:lp.id,client_id:client.id}
+ }catch(error){
+  // A lost response can follow a successful queue write. Never delete a queued LP.
+  const receipt=await supabase.from('lp_jobs').select('*').eq('id',jobId).maybeSingle()
+  if(receipt.error)throw new Error('登録結果の確認に失敗しました。既存クライアントのLP一覧で作成状況を確認してください。')
+  if(receipt.data)return {job:receipt.data,lp_project_id:lp.id,client_id:client.id}
+  const cleanup=await supabase.from('clients').delete().eq('id',client.id)
+  if(cleanup.error)throw new Error('登録を完了できませんでした。登録データが残っているため、既存クライアントの状態を確認してください。')
+  throw error
+ }
 }
 async function serviceEmail(){
  if(process.env.GA4_SERVICE_ACCOUNT_EMAIL)return process.env.GA4_SERVICE_ACCOUNT_EMAIL
