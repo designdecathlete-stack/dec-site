@@ -307,7 +307,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>const mcpRequest=new URLSearchParams(location.search).get('mcp_request');if(mcpRequest&&/^[0-9a-f-]{36}$/i.test(mcpRequest))sessionStorage.setItem('ailp-mcp-request',mcpRequest);</script>
+  <script>const mcpRequest=new URLSearchParams(location.search).get('mcp_request');if(mcpRequest&&/^[0-9a-f-]{36}$/i.test(mcpRequest))sessionStorage.setItem('ailp-mcp-request',mcpRequest);const googleMcpRequest=new URLSearchParams(location.search).get('google_mcp');if(googleMcpRequest&&/^[0-9a-f-]{36}$/i.test(googleMcpRequest))sessionStorage.setItem('ailp-google-mcp-request',googleMcpRequest);</script>
   <script type="module" src="./public/auth.js"></script>
 </body>
 </html>

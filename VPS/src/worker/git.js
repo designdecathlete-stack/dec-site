@@ -506,7 +506,15 @@ export async function publishVersionToProduction({ config, branchName, previewPa
       await writeFile(htmlPath, removeDraftOnlyMarkers(html), 'utf8')
     } catch {}
 
-    await git(['add', normalizedProductionFolder], { cwd: tempRoot, config })
+    const publishFiles=[normalizedProductionFolder]
+    if(/^[a-z][a-z0-9-]+\/lp[1-9][0-9]*$/.test(normalizedProductionFolder)){
+      const manifestPath=join(tempRoot,'ailp-public-lps.json');let manifest={folders:[]}
+      try{manifest=JSON.parse(await readFile(manifestPath,'utf8'))}catch(error){if(error.code!=='ENOENT')throw error}
+      if(!Array.isArray(manifest.folders))throw new Error('Invalid public LP manifest')
+      if(!manifest.folders.includes(normalizedProductionFolder)){manifest.folders.push(normalizedProductionFolder);await writeFile(manifestPath,JSON.stringify(manifest,null,2)+'\n')}
+      publishFiles.push('ailp-public-lps.json')
+    }
+    await git(['add', ...publishFiles], { cwd: tempRoot, config })
     const diffSummary = await git(['diff', '--cached', '--stat'], { cwd: tempRoot, config })
     if (!diffSummary) {
       const commitSha = await git(['rev-parse', 'HEAD'], { cwd: tempRoot, config })
@@ -589,6 +597,10 @@ export async function applyDraftChanges({ config, workspace, folderPath, branchN
 
 
 
+export async function commitManagedPreview({config,workspace,previewPath,branchName,folderPath}){
+ await git(['add',previewPath],{cwd:workspace.repo,config});await git(['commit','-m',`Create MCP draft ${folderPath}`],{cwd:workspace.repo,config});const commitSha=await git(['rev-parse','HEAD'],{cwd:workspace.repo,config})
+ return {previewPath,previewUrl:`https://dec-site.netlify.app/${previewPath}/`,commitSha,branchName}
+}
 export async function createGtmPreview({config,workspace,folderPath,sourcePath,containerId,branchName,versionSlug}) {
  if(!/^GTM-[A-Z0-9]+$/.test(containerId))throw new Error('Invalid GTM container ID')
  const folder=String(folderPath).replace(/^\/+|\/+$/g,'');const source=String(sourcePath).replace(/^\/+|\/+$/g,'')

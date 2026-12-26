@@ -68,7 +68,8 @@ export async function oauthRoute(db,req,path,body=''){
   const r=await check(db.from('mcp_requests').select('client_id,redirect_uri,scopes,expires_at,decided_at').eq('id',id).maybeSingle())
   if(!r||r.decided_at||Date.parse(r.expires_at)<=Date.now())throw new HttpError(400,'接続要求の期限が切れています。AI側から接続をやり直してください。')
   const c=await clientFor(db,r.client_id)
-  return json({client_name:c.metadata.client_name,redirect_origin:new URL(r.redirect_uri).origin,scopes:r.scopes})
+  const identity=await appIdentity(db,req)
+  return json({client_name:c.metadata.client_name,redirect_origin:new URL(r.redirect_uri).origin,scopes:r.scopes,can_operate:identity.role==='admin'||Object.values(identity.permissions||{}).some(p=>p.length)})
  }
  if(['/consent','/connections','/disconnect'].includes(path)&&req.method==='POST'){
   const identity=await appIdentity(db,req)
@@ -90,7 +91,7 @@ export async function oauthRoute(db,req,path,body=''){
    if(!changed.length)throw new HttpError(400,'Authorization request already used')
    redirect.searchParams.set('error','access_denied')
   }else{
-   const scopes=['ailp:read'];if(p.allow_write===true){requireAdmin(identity);if(!r.scopes.includes('ailp:write'))throw new HttpError(400,'Write permission was not requested');scopes.push('ailp:write')}
+   const scopes=['ailp:read'];if(p.allow_write===true){if(identity.role!=='admin'&&!Object.values(identity.permissions||{}).some(p=>p.length))throw new HttpError(403,'No delegated operation permissions');if(!r.scopes.includes('ailp:write'))throw new HttpError(400,'Write permission was not requested');scopes.push('ailp:write');if(r.scopes.includes('ailp:manage'))scopes.push('ailp:manage')}
    const code=randomToken('ailp_code_')
    const complete=await check(db.rpc('mcp_complete_consent',{p_request:r.id,p_user:identity.userId,p_scopes:scopes,p_code_hash:await digest(code)}))
    if(complete.error)throw new HttpError(400,'Authorization request already used')

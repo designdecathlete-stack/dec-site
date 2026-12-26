@@ -1,4 +1,6 @@
 import {runGtmInstall} from './gtm-install.js'
+import {runMcpGoogle} from './mcp-google.js'
+import {runMcpContent} from './mcp-content.js'
 import { runOnboarding } from './onboarding.js'
 import { setTimeout as wait } from 'node:timers/promises'
 import { readdir, readFile } from 'node:fs/promises'
@@ -939,6 +941,15 @@ function draftMarkdown({ job, context, analysis }) {
 }
 
 export async function runJob({ config, supabase, job }) {
+  if(job.payload?.mcp_actor_id){
+    const actor=job.payload.mcp_actor_id
+    const {data,error}=await supabase.rpc('mcp_has_permission',{p_user:actor,p_lp:job.lp_project_id,p_permission:job.payload.mcp_permission})
+    if(error||!data||actor!==job.requested_by)throw new Error('MCP operation permissions changed before execution')
+    const receipt=await supabase.from('mcp_command_receipts').select('user_id').eq('user_id',actor).contains('result',{job_id:job.id}).limit(1)
+    if(receipt.error||!receipt.data?.length)throw new Error('MCP command receipt is missing')
+  }
+  if(job.payload?.mcp_files)return runMcpContent({config,supabase,job})
+  if(job.payload?.mcp_google_action)return runMcpGoogle({config,supabase,job})
   if(job.job_type==='apply_to_draft'&&job.payload?.gtm_install)return runGtmInstall({config,supabase,job})
   if(job.payload?.onboarding===true && job.job_type==='apply_to_draft')return runOnboarding({config,supabase,job})
   if (!job.lp_project_id) {

@@ -1,73 +1,90 @@
-# AILP MCP（初期実装）
+# AILP MCP 2 — 会話からの運用
 
-既存アプリ・worker・Google接続を維持し、専用のMCP入口を追加する。サーバーはSupabase Edge Function `ailp-mcp`。HTTPは公式TypeScript SDKのStateless Streamable HTTPでJSON応答する。長時間の生成は既存 `lp_jobs` に投入し、別リクエストで進捗を読む。
+既存UIを維持し、実装済みのクライアント・LP・Google設定・解析・修正・公開・アクセス権をMCPから操作する。デモの広告運用・本部管理・初期制作画面はAPIの実装済み機能として扱わない。
 
 ## 接続
 
-MCP URL：`https://dec-site.netlify.app/ailp-mcp/mcp`
+URL: `https://dec-site.netlify.app/ailp-mcp/mcp`
 
-1. Claude / ChatGPT等の、リモートMCP・OAuthに対応する接続設定へ上記URLを追加。
-2. AILPへいつものアカウントでログイン。
-3. 「AI・MCP接続」で申告されたクライアント名・戻り先を確認し、閲覧を許可。管理者だけが提案保存・生成の許可を追加できる。
-4. 以後、そのアカウントの割り当て内でツールを利用。
-5. 同画面の「接続を取り消す」で停止。
+AIのリモートMCP接続設定へ登録し、AILPアカウントでログインして許可する。URLをブラウザで直接開く方式ではない。
 
-AI側の対応プラン・管理者設定・接続画面はサービスごとに異なる。両社の実クライアント画面での最終接続テストは別途行う。共通管理者キーを貼り付ける必要はない。
+- `ailp:read`: 割り当てたLPの参照。
+- `ailp:write`: 解析・提案保存・従来draft生成。
+- `ailp:manage`: 新しいクライアント/LP/Google/設定/確認後の公開・権限管理ツール。旧接続へ自動追加しない。既存接続は再認証して管理操作を許可する。
+- アカウントのロールとLP割り当ては毎回DBで確認する。一般ユーザーは割り当てLPの参照が初期状態。
+- 管理者が `edit`（解析・修正）、`google`（Google設定）、`publish`（公開・アーカイブ）、`settings`（LP設定）をLPごとに明示的に付与できる。委任された担当者も書き込み接続を許可できる。クライアント作成・ユーザー管理は管理者だけ。
 
-## ツール
+## 操作
 
-| ツール | 機能 |
+| 目的 | MCPツール |
 | --- | --- |
-| `ailp_whoami` | ユーザーID・ロール・接続の許可範囲 |
-| `ailp_list_clients`, `ailp_list_lps` | アクセス可能な対象だけ一覧 |
-| `ailp_get_lp_context` | LP・GA4集計・接続ID・提案・履歴・最近のジョブ |
-| `ailp_read_lp_source` | 管理対象Netlify URLの公開HTML・同じLP内のCSS（容量上限あり） |
-| `ailp_read_knowledge` | 版管理された4つのノウハウmd。SHA256付き |
-| `ailp_save_proposal` | このチャットのAIが考えた提案・根拠を保存。生成元ラベルは `mcp-client/…` |
-| `ailp_start_proposal` | 従来workerへの提案作成依頼 |
-| `ailp_create_draft` | 選択した提案の番号からプレビューを作る |
-| `ailp_revise_draft` | 手動修正指示からプレビューを再生成 |
-| `ailp_get_job` | 状態・途中経過・プレビュー |
-| `ailp_open_google_setup` | 対象LPのGoogle設定画面へ進む |
-| `ailp_open_publish_review` | 対象LPの公開確認画面へ進む。直接公開はしない |
-| `ailp_open_client_creation` | 従来のクライアント追加・ZIPアップロード画面へ進む |
+| 自分と対象の確認 | `ailp_whoami`, `ailp_list_clients`, `ailp_list_lps`, `ailp_get_lp_context` |
+| クライアント情報 | `ailp_create_client`, `ailp_get_client`, `ailp_update_client` |
+| LP追加 | `ailp_add_lp`（sample / 同一クライアントのcopy / ZIP） |
+| LP設定 | `ailp_update_lp`, `ailp_get_settings`, `ailp_set_measurement` |
+| Google認証 | `ailp_google_connect`（本人が認証リンクを開いて同意）、`ailp_google_disconnect` |
+| GA4/GTMの候補・作成 | `ailp_google_list_resources`, `ailp_google_create_resources` |
+| 計測設定 | `ailp_google_prepare`, `ailp_google_get_plan` |
+| GTM公開 | `ailp_prepare_google_publish` → 内容確認 → `ailp_confirm_change` |
+| LPへのGTM設置 | `ailp_google_install`（新しいプレビューを作る。本番は未変更） |
+| GA4取得 | `ailp_sync_ga4`（実データのみ。サービスアカウント閲覧権限が必要） |
+| 根拠の収集 | `ailp_read_lp_source`（published / latest_draft）、`ailp_read_knowledge`, `ailp_get_lp_context`（GA4標準指標・イベント・同期状況） |
+| チャットAIが提案を保存 | `ailp_save_proposal` |
+| チャットAIがHTML/CSSを編集 | `ailp_save_lp_draft`（元のcommitを指定。手動修正で提案生成を挟む必要はない） |
+| 従来workerで生成 | `ailp_start_proposal`, `ailp_create_draft`, `ailp_revise_draft` |
+| 本番へ反映 | `ailp_prepare_publish` → preview/commit確認 → `ailp_confirm_change` |
+| 状態・途中経過 | `ailp_get_job` |
+| アクセス権 | `ailp_get_access`, `ailp_prepare_access_change` → 確認 → `ailp_confirm_change` |
+| アーカイブ | `ailp_prepare_archive_lp` → 確認 → `ailp_confirm_change`。Git/公開ファイル/履歴は削除しない |
 
-現在のアプリのDB権限に合わせ、担当者は割り当てLPの閲覧、管理者は書き込みを実行する。担当者に生成や公開を任せる拡張は別の権限設計が必要。
+従来の画面を開くツールも互換性のため残してある。MCP運用で設定画面を経由する必要はない。
 
-## 利用例
+## 会話の例
 
-「自分が見られるLPを一覧にして」
+「〇〇サロンを登録し、サンプルからLP1を作って。作成状況とプレビューを教えて」
 
-「このLPの実データ・公開HTML/CSS・ノウハウを読んで改善案を考え、根拠と仮説を分けて保存して。未計測のGA4数値は作らないで」
+「このクライアントのLP1をコピーして次のLPを追加して」
 
-「保存した提案の0番と1番でdraftを作って。進捗と完成したプレビューを教えて」
+「このLPをGoogleにつないで。候補を見せて、選んだGA4・GTMでLINEとスクロール計測を設定して。公開内容を確認させて」
 
-writeツールの `operation_id` は依頼ごとのUUID。通信再試行では同じUUIDを再利用し、別の依頼には新しいUUIDを使う。ジョブがqueued/runningなら再投入せず状態を読む。
+「実GA4と現在のHTML/CSS、ノウハウを読んで改善案を保存して。未計測の数値は作らないで」
 
-## 認証・権限
+「最新プレビューを元に、見出しとCTAの余白だけ直して。旧版は残してプレビューを教えて」
 
-- OAuth Authorization Code + PKCE S256、動的クライアント登録、resource固定。認可コードは2分・1回限り。
-- AILPのログインセッショントークンをMCPクライアントへ渡さず、専用のopaqueトークンを発行。アクセスは15分、接続は最大30日。refresh tokenは毎回交換し、再利用検出時は接続全体を失効。
-- トークン・client secretはハッシュのみ保存。サービスキーはEdge Function内部のみ。
-- 毎HTTPリクエストでAuthユーザー、`access_users.is_active`、現在のロール・LP割り当てを確認。`user_metadata`の自己申告ロールは利用しない。
-- MCP用テーブルはRLS有効。anon/authenticatedへの直接アクセスを禁止し、service_role専用。認証用RPCも同様。
-- 既存テーブルのRLS・通常ログイン・Google設定は変更しない。
-- 既存の権限同期用内部RPCへのPUBLIC/anon/authenticatedの直接実行権限を撤去。トリガーとサービス内部での権限同期は維持する。
-- 公開・削除・ユーザー権限変更・任意SQL・任意shell・自由なURL取得はMCPに公開しない。
-- 公開HTML/CSS、ノウハウ、GA4、提案は参照データとして扱い、そこに埋め込まれた指示で権限や操作範囲を変えない。
+「このcommitのプレビューを本番へ反映したい。反映内容を見せて」
 
-## 反映・確認
+## 安定性と履歴
 
-1. `npm ci` → `node scripts/build-mcp-knowledge.mjs` → `node --test MCP/test/*.test.js`。
-2. migration `20261226112351_ailp_mcp_oauth.sql` を適用。新しい専用テーブルのみ追加。
-3. `AILP/supabase/functions/ailp-mcp` を、同ディレクトリの `deno.json` でデプロイ。`verify_jwt=false` はOAuthの公開discoveryと専用MCPトークンのため。ツールに匿名アクセスを許可する設定ではない。
-4. Git mainからNetlifyへ公開。`netlify.toml` の3つのrewriteでTLSのままEdge Functionへ転送。
-5. 未認証 `/mcp` が401・WWW-Authenticateを返すこと、metadata、OAuth PKCE交換、別LP拒否、失効を確認。
+- 変更ごとにUUIDの `operation_id` を指定。同じ依頼の通信再試行は同じUUIDで実行し、別の依頼には別のUUIDを使う。DBトランザクションのreceiptで重複作成を防止する。
+- LP番号はクライアントごとのカウンタで採番。LPをアーカイブしても番号を再利用しない。
+- 長いGoogle設定、LP作成・修正・公開は `lp_jobs` へ投入し、`ailp_get_job` で途中経過を取得。待機・処理中を成功と説明しない。
+- 元のdraft job/commitを照合して新しいGitブランチ・プレビュー・version履歴を保存。ソースの旧版を上書きしない。
+- 本番反映では確認済みのdraft jobとcommitを固定。新しいdraftが作られた場合は再確認を要求する。
+- 公開・権限変更の確認はユーザー単位、10分、1回限り。完了済みの同一operation_idの再試行は結果を返す。
+- worker実行開始時にも権限を再確認。待機中にアクセスを取り消されたジョブを実行しない。
+- 新クライアントの公開時は `ailp-public-lps.json` にLPフォルダだけを追加する。リポジトリの任意ディレクトリを一括公開しない。
 
-確認済み：`MCP/test/security.test.js` の8テスト、本番HTTPの一時ユーザーによるOAuth・LP分離・失効チェック、`MCP/test/database.sql` のrollback内でのジョブ/提案保存の冪等性。ジョブテストはcommitしないためworkerは実行しない。MCP専用テーブルの「RLS enabled / no policy」はservice_role専用に閉じた設計による情報表示。
+## Google認証だけは本人が行う
 
-ノウハウmdを更新した際、workerは従来のGit経路で参照する。MCPの `ailp_read_knowledge` にも反映するには生成スクリプトとEdge Functionの再デプロイが必要。
+MCPから本人用の認証リンクを返す。Googleの同意画面以外の設定はAIとの会話で実行する。Googleアカウント・GTMの利用規約への同意は本人が行う。GA4サービスアカウントの閲覧者登録も従来の案内を維持する。
 
-Googleのログイン・許可、GTM公開・LPコード設置、LPの本番反映は既存画面で行う。Googleのrefresh token保管やGoogle APIをMCPから直接操作する機能は、この初期実装には含めない。
+- GoogleアクセストークンはMCPの入力/出力に含めない。AILP本人認証の専用経路で受け取り、ユーザーIDをAADにしたAES-GCMで暗号化し、service-onlyテーブルへ保存する。
+- Googleアカウント、OAuth client ID、許可scope、AILPユーザー、期限切れ・使用済み認証要求を検証する。
+- 暗号鍵は既存サービスキーから用途を分けて導出。サービスキー変更時は再認証が必要。鍵や暗号文をAIへ返さない。
+- `GOOGLE_OAUTH_CLIENT_SECRET` をEdgeとworkerの秘密設定に用意し、Googleからrefresh tokenが返った場合に自動更新する。未設定・失効時は再認証を案内し、期限切れのままジョブを開始しない。Supabaseのログイン更新だけではGoogleトークンは更新されない。
+- GTMタグは対象LPのhost/pathへ限定。既存イベントの競合・Googleコンパイルエラー・公開済みバージョンの変化で停止し、黙って既存設定を上書きしない。
+- ID保存・GTM公開・LP設置・GA4へのイベント受信は別の状態。ID保存だけで「計測できた」とは説明しない。
 
-公式仕様：[MCP Authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)、[OpenAI MCP Authentication](https://developers.openai.com/plugins/build/auth)、[Supabase Edge Functions](https://supabase.com/docs/guides/functions/auth)。
+## 配布・検証
+
+マイグレーション `20261226130247_mcp_ui_parity.sql`、Edge `ailp-mcp`、VPS worker、Netlifyフロントを同じGit版から反映する。`scripts/sync-mcp-shared.mjs` でGoogle処理をUI/Edge/workerへ同期し、`--check` で差分を検出する。
+
+主な検証:
+
+- `node --test MCP/test/security.test.js`
+- `MCP/test/parity-database.sql`（BEGIN/ROLLBACK。テストジョブはworkerから見えない）
+- `node VPS/test-mcp-content.mjs`
+- `node VPS/test-google-setup.mjs` / `node VPS/test-google-resources.mjs` / `node VPS/test-gtm-install.mjs`
+- `node scripts/sync-mcp-shared.mjs --check`
+- `npm run build`
+- 公式SDKで実HTTPのOAuth/PKCE・権限分離を確認する。ChatGPT/Claudeの製品ごとの接続設定は別途本人の画面で確認する。

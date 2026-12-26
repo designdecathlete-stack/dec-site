@@ -1,7 +1,7 @@
 export const APP='https://dec-site.netlify.app/ailp-management/'
 export const BASE='https://dec-site.netlify.app/ailp-mcp'
 export const RESOURCE=BASE+'/mcp'
-export const SCOPES=['ailp:read','ailp:write']
+export const SCOPES=['ailp:read','ailp:write','ailp:manage']
 export const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 export class HttpError extends Error{constructor(status,message,code='invalid_request'){super(message);this.status=status;this.code=code}}
 export const check=async query=>{const r=await query;if(r.error)throw new Error('Database operation failed');return r.data}
@@ -14,13 +14,15 @@ export function validRedirect(value){
 export function requireResource(value){if(value!==RESOURCE)throw new HttpError(400,'MCP resource does not match','invalid_target')}
 export function requireScope(identity,scope){if(!identity.scopes?.includes(scope))throw new HttpError(403,'Required scope: '+scope,'insufficient_scope')}
 export function requireAdmin(identity){if(identity.role!=='admin')throw new HttpError(403,'This operation requires an AILP administrator','access_denied')}
+export function requireOperator(identity){if(identity.role!=='admin'&&!Object.values(identity.permissions||{}).some(p=>p.length))throw new HttpError(403,'No delegated operation permissions','access_denied')}
 export function requireLp(identity,id){if(!UUID.test(id)||identity.role!=='admin'&&!identity.lpIds.includes(id))throw new HttpError(403,'LP access is not permitted','access_denied')}
 export async function identityForUser(db,user){
  if(!user?.id||!user.email)throw new HttpError(401,'Sign in to AILP','invalid_token')
  const access=await check(db.from('access_users').select('id,role,is_active').eq('email',user.email.toLowerCase()).maybeSingle())
  if(!access?.is_active||!['admin','lp_dashboard'].includes(access.role))throw new HttpError(403,'AILP account is not enabled','access_denied')
  const memberships=access.role==='admin'?[]:await check(db.from('access_user_lp_projects').select('lp_project_id').eq('access_user_id',access.id))
- return {userId:user.id,role:access.role,lpIds:memberships.map(row=>row.lp_project_id)}
+ const permissions=access.role==='admin'?[]:await check(db.from('mcp_lp_permissions').select('lp_id,permissions').eq('access_user_id',access.id))
+ return {userId:user.id,role:access.role,lpIds:memberships.map(row=>row.lp_project_id),permissions:Object.fromEntries(permissions.filter(p=>memberships.some(m=>m.lp_project_id===p.lp_id)).map(p=>[p.lp_id,p.permissions]))}
 }
 export async function appIdentity(db,req){
  const token=req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1]

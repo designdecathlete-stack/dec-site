@@ -20,6 +20,33 @@ function database(overrides={}){
 }
 async function clientFor(db,identity){const server=createMcpServer(db,identity),client=new Client({name:'test',version:'1'});const [c,s]=InMemoryTransport.createLinkedPair();await server.connect(s);await client.connect(c);return {client,close:async()=>{await client.close();await server.close()}}}
 const member={userId:a,grantId:a,role:'lp_dashboard',lpIds:[a],scopes:['ailp:read']}
+
+test('new management tools require fresh management consent, not an old write grant',async()=>{
+ const db=database(),{client,close}=await clientFor(db,{...member,role:'admin',scopes:['ailp:read','ailp:write']})
+ try{
+  for(const [name,args]of [['ailp_create_client',{name:'Test',slug:'test-slug',operation_id:b}],['ailp_get_access',{}],['ailp_google_connect',{lp_id:a}]]){
+   const result=await client.callTool({name,arguments:args});assert.equal(result.isError,true);assert.match(result.content[0].text,/ailp:manage/)
+  }
+  assert.ok(!db.writes.some(w=>w.table==='mcp_google_requests'))
+ }finally{await close()}
+})
+test('delegated operator cannot administer accounts or cross an LP boundary',async()=>{
+ const db=database(),identity={...member,scopes:['ailp:read','ailp:write','ailp:manage'],permissions:{[a]:['edit','google']}}
+ const {client,close}=await clientFor(db,identity)
+ try{
+  assert.equal((await client.callTool({name:'ailp_create_client',arguments:{name:'No',slug:'no-client',operation_id:b}})).isError,true)
+  assert.equal((await client.callTool({name:'ailp_get_access',arguments:{}})).isError,true)
+  assert.equal((await client.callTool({name:'ailp_google_connect',arguments:{lp_id:b}})).isError,true)
+  assert.equal((await client.callTool({name:'ailp_prepare_publish',arguments:{lp_id:b,draft_job_id:a,commit_sha:'a'.repeat(40)}})).isError,true)
+ }finally{await close()}
+})
+test('Google credentials never enter MCP schemas and vault ciphertext is user bound',async()=>{
+ const {sealGoogle,openGoogle}=await import('../../AILP/supabase/functions/ailp-mcp/google-session.js')
+ const previous=process.env.SUPABASE_SERVICE_ROLE_KEY;process.env.SUPABASE_SERVICE_ROLE_KEY='isolated-test-key-not-a-real-credential'
+ try{const sealed=await sealGoogle(a,{access_token:'not-real-access-token'});assert.ok(!sealed.includes('not-real'));assert.equal((await openGoogle(a,sealed)).access_token,'not-real-access-token');await assert.rejects(()=>openGoogle(b,sealed))}finally{if(previous===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=previous}
+ const {client,close}=await clientFor(database(),{...member,role:'admin',scopes:['ailp:read','ailp:write','ailp:manage']})
+ try{const tools=await client.listTools();for(const t of tools.tools)assert.ok(!/provider_token|refresh_token|password|client_secret/.test(JSON.stringify(t.inputSchema)),t.name)}finally{await close()}
+})
 test('redirects reject insecure, credential and fragment callbacks',()=>{
  assert.equal(validRedirect('https://chatgpt.com/connector_platform/oauth/callback'),true)
  for(const uri of ['http://example.com/callback','https://user:password@example.com/','https://example.com/#code','javascript:alert(1)'])assert.equal(validRedirect(uri),false)

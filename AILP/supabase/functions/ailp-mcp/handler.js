@@ -2,6 +2,7 @@ import {WebStandardStreamableHTTPServerTransport} from '@modelcontextprotocol/sd
 import {BASE,APP,HttpError,check,digest,limitedBody,mcpIdentity,requireScope} from './core.js'
 import {metadata,oauthRoute} from './oauth.js'
 import {createMcpServer} from './tools.js'
+import {googleSessionRoute} from './google-session.js'
 const management=new Set(['/consent','/connections','/disconnect'])
 export function createHandler(db){return async req=>{
  const origin=req.headers.get('origin'),url=new URL(req.url)
@@ -20,7 +21,8 @@ export function createHandler(db){return async req=>{
   const bucket=path==='/mcp'?'mcp':path
   const allowed=await check(db.rpc('mcp_rate_limit',{p_key:bucket+':'+await digest(ip),p_max:path==='/register'?30:600}))
   if(!allowed)throw new HttpError(429,'Too many requests','temporarily_unavailable')
-  const body=req.method==='POST'?await limitedBody(req,path==='/mcp'?128*1024:32768):''
+  const body=req.method==='POST'?await limitedBody(req,path==='/mcp'?4500000:32768):''
+  const googleResponse=await googleSessionRoute(db,req,path,body);if(googleResponse)return decorate(googleResponse)
   if(path==='/mcp'){
    const identity=await mcpIdentity(db,req);requireScope(identity,'ailp:read')
    if(req.method!=='POST')throw new HttpError(405,'This stateless MCP endpoint accepts POST requests')

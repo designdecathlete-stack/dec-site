@@ -1,4 +1,4 @@
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, rm, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,6 +73,17 @@ for (const dir of legacyPublicDirs) {
       filter: (entry) => dir !== 'resole' || entry !== join(source, 'old'),
     });
   }
+}
+
+// MCP/new-client publication opts in exact LP folders, never an entire workspace.
+const managedManifest=join(root,'ailp-public-lps.json');
+if(existsSync(managedManifest)){
+ const folders=JSON.parse(await readFile(managedManifest,'utf8')).folders;
+ if(!Array.isArray(folders))throw new Error('Invalid managed LP manifest');
+ for(const folder of new Set(folders)){
+  if(typeof folder!=='string'||!/^[a-z][a-z0-9-]+\/lp[1-9][0-9]*$/.test(folder))throw new Error('Invalid managed LP folder');
+  if(existsSync(join(root,folder)))await cp(join(root,folder),join(dist,folder),{recursive:true,force:true});
+ }
 }
 
 // Publish only AQUA LP files; keep design documents and QA files private.

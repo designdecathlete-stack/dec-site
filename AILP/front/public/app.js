@@ -2212,7 +2212,7 @@ function enhancedButtons(){
 }
 function enhancedRenderWithDetailMenu(){
   const auth=currentAuth()
-  const views={'mcp-connections':mcpConnectionsView,'google-setup':googleSetupView,'client-onboarding':clientOnboarding,dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':registeredCustomerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts:registeredAlerts,hq,settings:operationalSettings}
+  const views={'google-mcp-connect':googleMcpConnectView,'mcp-connections':mcpConnectionsView,'google-setup':googleSetupView,'client-onboarding':clientOnboarding,dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':registeredCustomerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts:registeredAlerts,hq,settings:operationalSettings}
   page=location.hash.replace('#','')||'lps'
   if((page==='ga4-admin'||page==='api-logs'||page==='user-settings')&&!auth.isAdmin){
     page='dashboard'
@@ -2421,9 +2421,14 @@ function mcpConnectionsView(){
  setTimeout(async()=>{const root=document.querySelector('#mcp-connections-root');if(!root)return;try{const mod=await import('/ailp-management/public/mcp.js');await mod.mount(root,{supabase:currentAuth().supabase,isAdmin:currentAuth().isAdmin})}catch(error){root.textContent=error.message}},0)
  return '<div id="mcp-connections-root">AI接続を読み込んでいます…</div>'
 }
+function googleMcpConnectView(){
+ setTimeout(async()=>{const root=document.querySelector('#google-mcp-root');if(!root)return;try{const mod=await import('/ailp-management/public/google-mcp.js');await mod.mount(root,{supabase:currentAuth().supabase})}catch(error){root.textContent=error.message}},0)
+ return '<div id="google-mcp-root">Google認証を確認しています…</div>'
+}
 if(sessionStorage.getItem('ailp-mcp-request')){history.replaceState(null,'',location.pathname+'#mcp-connections');page='mcp-connections';renderWithDetailMenu()}
 const mcpTargetLp=new URLSearchParams(location.search).get('mcp_lp')
 if(mcpTargetLp){
  const targetPage=location.hash.slice(1)
  loadDashboardData().then(()=>{const row=currentDashboardRows().find(row=>row.lp_project_id===mcpTargetLp);if(!row){notice('このLPへのアクセス権がありません。');go('lps');return}setSelectedFromRow(row);if(targetPage==='google-setup')sessionStorage.setItem('ailp-google-lp',mcpTargetLp);history.replaceState(null,'',location.pathname+'#'+targetPage);go(['detail','proposals','execution','google-setup'].includes(targetPage)?targetPage:'detail')})
 }
+if(sessionStorage.getItem('ailp-google-mcp-request')){history.replaceState(null,'',location.pathname+'#google-mcp-connect');page='google-mcp-connect';renderWithDetailMenu()}
