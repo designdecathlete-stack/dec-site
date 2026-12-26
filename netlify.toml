@@ -2,6 +2,13 @@
   command = "npm run build"
   publish = "dist"
 
+# Draft HTML is client-controlled. Keep it out of the management app's origin
+# even when a preview is opened directly instead of inside the sandboxed frame.
+[[headers]]
+  for = "/ailp-previews/*"
+  [headers.values]
+    Content-Security-Policy = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+
 [[redirects]]
   from = "/ailp-mcp/*"
   to = "https://mgawpujvandftyslmnxf.supabase.co/functions/v1/ailp-mcp/:splat"

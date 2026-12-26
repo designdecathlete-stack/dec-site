@@ -83,6 +83,23 @@ try{
  const confirmed=await managementClient.callTool({name:'ailp_confirm_change',arguments:confirmationArgs});assert.ok(!confirmed.isError,JSON.stringify(confirmed))
  assert.equal((await managementClient.callTool({name:'ailp_confirm_change',arguments:confirmationArgs})).structuredContent.reused,true)
  assert.equal((await managementClient.callTool({name:'ailp_confirm_change',arguments:{...confirmationArgs,operation_id:randomUUID()}})).isError,true)
+ if(process.env.AILP_MCP_LIVE_DRAFT_TEST==='1'){
+  const context=await managementClient.callTool({name:'ailp_get_lp_context',arguments:{lp_id:own.id}})
+  const production=context.structuredContent.versions.find(v=>v.is_production);assert.ok(production)
+  const source=await managementClient.callTool({name:'ailp_read_lp_source',arguments:{lp_id:own.id,source:'published'}});assert.ok(!source.isError)
+  const draft=await managementClient.callTool({name:'ailp_save_lp_draft',arguments:{lp_id:own.id,base_commit_sha:production.commit_sha,instruction:'MCP接続検証：公開版の内容を変えずにプレビューへ保存',files:{'index.html':source.structuredContent.html},operation_id:randomUUID()}});assert.ok(!draft.isError,JSON.stringify(draft))
+  let ready=false
+  for(let n=0;n<70;n++){
+   const progress=await managementClient.callTool({name:'ailp_get_job',arguments:{job_id:draft.structuredContent.job_id}});assert.ok(!progress.isError)
+   assert.notEqual(progress.structuredContent.job.status,'failed',JSON.stringify(progress.structuredContent.job))
+   if(progress.structuredContent.job.status==='succeeded'){assert.ok(progress.structuredContent.job.preview_url);ready=true;break}
+   await new Promise(r=>setTimeout(r,3000))
+  }
+  assert.ok(ready,'MCP preview job timed out')
+  const after=await managementClient.callTool({name:'ailp_read_lp_source',arguments:{lp_id:own.id,source:'published'}})
+  assert.equal(after.structuredContent.html,source.structuredContent.html)
+  console.log('LIVE DRAFT PASS: MCP -> DB -> VPS -> Git preview; production HTML unchanged.')
+ }
  console.log('LIVE PASS: OAuth/PKCE, account isolation, revocation, management scope, real HTTP client create/update/idempotency, settings, Google authorization link, exact access confirmation/replay. No LP jobs or Google changes were created.')
 }finally{
  if(managementClient)await managementClient.close().catch(()=>{})
