@@ -45,7 +45,7 @@ export async function prepare(api,{container,measurement,pageUrl,reservation,lpI
  const baseExists=existing.some(t=>!disjoint(t)&&['googtag','gaawc'].includes(t.type)&&t.parameter?.some(p=>['tagId','measurementId'].includes(p.key)&&p.value===measurement))
  if(!baseExists)await post('tags',{name:prefix+'Googleタグ',type:'googtag',parameter:[parameter('tagId',measurement)],firingTriggerId:[trigger.triggerId],tagFiringOption:'oncePerEvent'})
  progress('クリック・スクロール計測コードを作成中…')
- await post('tags',{name:prefix+'行動計測',type:'html',parameter:[parameter('html',trackerCode(pageUrl,reservation)),parameter('supportDocumentWrite','false','boolean')],firingTriggerId:[trigger.triggerId],tagFiringOption:'oncePerPage'})
+ await post('tags',{name:prefix+'行動計測',type:'html',parameter:[parameter('html',trackerCode(pageUrl,reservation)),parameter('supportDocumentWrite','false','boolean')],firingTriggerId:[trigger.triggerId],tagFiringOption:'oncePerLoad'})
  const names=['page_path','click_url','click_text','scroll_percent'];const vars={}
  for(const name of names){progress('イベント変数を作成中：'+name);const v=await post('variables',{name:prefix+name,type:'v',parameter:[parameter('name','ailp_'+name),parameter('dataLayerVersion','2','integer')]});vars[name]='{{'+v.name+'}}'}
  const events=['ailp_line_click',...(reservation?['ailp_reservation_click']:[]),...[25,50,75,90].map(n=>'ailp_scroll_'+n)]
