@@ -1,9 +1,11 @@
 -- All assertions roll back: workers cannot see any queued test job.
 begin;
+select set_config('ailp_test.admin_id',(select usr.id::text from auth.users usr join public.access_users a on a.email=lower(usr.email) where a.role='admin' and a.is_active limit 1),true);
+set local role service_role;
 do $$
 declare u uuid; c uuid; lp1 uuid; lp2 uuid; result jsonb; replay jsonb; key uuid:=gen_random_uuid(); args jsonb; cf uuid; j uuid; archive uuid;
 begin
- select usr.id into u from auth.users usr join access_users a on a.email=lower(usr.email) where a.role='admin' and a.is_active limit 1;
+ u:=current_setting('ailp_test.admin_id')::uuid;
  if u is null then raise exception 'Test admin missing';end if;
  args:=jsonb_build_object('name','MCP transaction test','slug','mcp-'||gen_random_uuid());
  result:=mcp_command(u,key,'client_create',args);c:=(result->>'client_id')::uuid;
