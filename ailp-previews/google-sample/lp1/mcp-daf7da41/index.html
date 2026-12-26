@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>AILP Google連携サンプル</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><a href="#top">AILP / SAMPLE</a><span>Google連携の動作確認用</span></header>
+<main id="top">
+<section class="hero"><p class="eyebrow">TEST LANDING PAGE</p><h1>小さな一歩から、<br>計測をはじめよう。</h1><p>このページはGA4・GTMの接続、クリック、スクロール計測を確認するためのサンプルです。実際のサービス・予約の受付は行いません。</p><a class="button" href="#check">確認することを見る ↓</a></section>
+<section id="check"><p class="eyebrow">01 / CHECK</p><h2>ページを開いて、<br>下へスクロール。</h2><p>GA4のページビューと、25%・50%・75%・90%のスクロールイベントを確認できます。アプリで計測設定を公開したあとに試してください。</p><div class="card"><strong>スクロール確認</strong><p>ページの一番下までゆっくり移動してください。各深度は1ページ表示につき1回計測する設定です。</p></div></section>
+<section><p class="eyebrow">02 / CLICK</p><h2>2つのリンクで、<br>クリックを確認。</h2><p>以下はテスト用リンクです。LINEは案内ページ、予約はExample Domainへ移動します。友だち追加や予約は実行されません。</p><div class="actions"><a class="button line" href="https://line.me/" target="_blank" rel="noopener noreferrer">LINEクリックを試す ↗</a><a class="button" href="https://example.com/reservation" target="_blank" rel="noopener noreferrer">予約クリックを試す ↗</a></div><p class="note">予約URL設定には https://example.com/reservation を入力してください。</p></section>
+<section><p class="eyebrow">03 / REVIEW</p><h2>アプリとGA4で、<br>届いたデータを確認。</h2><div class="card"><strong>確認するイベント</strong><p>ailp_line_click / ailp_reservation_click<br>ailp_scroll_25 / 50 / 75 / 90</p></div><p>このLPには計測タグを事前埋め込みしていません。アプリの「Googleと接続 → 計測を自動設定 → 公開 → LPへ設置」で接続を確認できます。</p></section>
+<section class="finish"><p class="eyebrow">READY TO CHECK</p><h2>ここまでで、<br>スクロール確認完了。</h2><p>GA4のリアルタイム画面やTag Assistantでイベント受信を確認してください。通常の集計データへの反映には時間がかかる場合があります。</p><a href="#top">ページの先頭へ ↑</a></section>
+</main><footer>AILP Google連携サンプル / テスト専用・noindex</footer>
+</body></html>
