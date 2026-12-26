@@ -15,6 +15,7 @@ const post=async(path,data,token)=>{
  return {status:r.status,body:await r.json()}
 }
 const tokenRequest=async data=>{const r=await fetch(base+'/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});return {status:r.status,body:await r.json()}}
+let managementClient=null,testClientId=null,testAccessEmail=null
 try{
  const own=await checked(db.from('lp_projects').select('id').eq('folder_path','google-sample/lp1').single())
  const other=(await checked(db.from('lp_projects').select('id').neq('id',own.id).limit(1)))[0]
@@ -58,8 +59,35 @@ try{
  const connections=await post('/connections',{},session);assert.equal(connections.status,200);assert.equal(connections.body.connections.length,1)
  assert.equal((await post('/disconnect',{grant_id:connections.body.connections[0].id},session)).status,200)
  assert.equal((await fetch(resource,{method:'POST',headers:{authorization:'Bearer '+tokens.access_token,'content-type':'application/json'},body:'{}'})).status,401)
- console.log('LIVE PASS: OAuth/PKCE, code replay, per-LP isolation, write denial, context/knowledge, membership removal, private-table denial, refresh rotation/replay and disconnect. No LP jobs were created.')
+ // Test management over the actual OAuth/HTTP endpoint with a disposable admin identity.
+ await checked(db.from('access_users').update({role:'admin'}).eq('id',access.id))
+ const mq=new URLSearchParams({client_id:clientId,redirect_uri:'https://example.invalid/mcp/callback',resource,response_type:'code',scope:'ailp:read ailp:write ailp:manage',code_challenge:challenge,code_challenge_method:'S256',state:'management-isolated-check'})
+ const mr=await fetch(base+'/authorize?'+mq,{redirect:'manual'});assert.equal(mr.status,302)
+ const mid=new URL(mr.headers.get('location')).searchParams.get('mcp_request')
+ const mc=await post('/consent',{request_id:mid,approve:true,allow_write:true},session);assert.equal(mc.status,200)
+ const mt=await tokenRequest({...form,code:new URL(mc.body.redirect_url).searchParams.get('code')});assert.equal(mt.status,200);assert.ok(mt.body.scope.includes('ailp:manage'))
+ managementClient=new Client({name:'isolated-management-check',version:'1'})
+ await managementClient.connect(new StreamableHTTPClientTransport(new URL(resource),{requestInit:{headers:{authorization:'Bearer '+mt.body.access_token}}}))
+ const toolNames=(await managementClient.listTools()).tools.map(t=>t.name)
+ for(const name of ['ailp_create_client','ailp_add_lp','ailp_google_connect','ailp_google_prepare','ailp_save_lp_draft','ailp_prepare_access_change','ailp_confirm_change'])assert.ok(toolNames.includes(name))
+ const createArgs={name:'Disposable MCP HTTP check',slug:'mcp-check-'+randomUUID(),operation_id:randomUUID()}
+ const made=await managementClient.callTool({name:'ailp_create_client',arguments:createArgs});assert.ok(!made.isError,JSON.stringify(made));testClientId=made.structuredContent.client_id
+ const again=await managementClient.callTool({name:'ailp_create_client',arguments:createArgs});assert.equal(again.structuredContent.client_id,testClientId);assert.equal(again.structuredContent.reused,true)
+ const info=await managementClient.callTool({name:'ailp_get_client',arguments:{client_id:testClientId}});assert.equal(info.structuredContent.client.id,testClientId)
+ const changed=await managementClient.callTool({name:'ailp_update_client',arguments:{client_id:testClientId,name:'Disposable updated',expected_updated_at:info.structuredContent.client.updated_at,operation_id:randomUUID()}});assert.ok(!changed.isError,JSON.stringify(changed))
+ const settings=await managementClient.callTool({name:'ailp_get_settings',arguments:{lp_id:own.id}});assert.ok(!settings.isError)
+ const google=await managementClient.callTool({name:'ailp_google_connect',arguments:{lp_id:own.id}});assert.ok(!google.isError);assert.ok(google.structuredContent.authorization_url.includes('google_mcp='))
+ testAccessEmail='mcp-empty-access-'+randomUUID()+'@example.invalid'
+ const prepared=await managementClient.callTool({name:'ailp_prepare_access_change',arguments:{email:testAccessEmail,full_name:'Disposable no-access fixture',role:'lp_dashboard',is_active:false,lps:[]}});assert.ok(!prepared.isError,JSON.stringify(prepared))
+ const confirmationArgs={confirmation_id:prepared.structuredContent.id,user_confirmed:true,operation_id:randomUUID()}
+ const confirmed=await managementClient.callTool({name:'ailp_confirm_change',arguments:confirmationArgs});assert.ok(!confirmed.isError,JSON.stringify(confirmed))
+ assert.equal((await managementClient.callTool({name:'ailp_confirm_change',arguments:confirmationArgs})).structuredContent.reused,true)
+ assert.equal((await managementClient.callTool({name:'ailp_confirm_change',arguments:{...confirmationArgs,operation_id:randomUUID()}})).isError,true)
+ console.log('LIVE PASS: OAuth/PKCE, account isolation, revocation, management scope, real HTTP client create/update/idempotency, settings, Google authorization link, exact access confirmation/replay. No LP jobs or Google changes were created.')
 }finally{
+ if(managementClient)await managementClient.close().catch(()=>{})
+ if(testAccessEmail)await db.from('access_users').delete().eq('email',testAccessEmail)
+ if(testClientId)await db.from('clients').delete().eq('id',testClientId)
  if(client)await client.close().catch(()=>{})
  if(access)await db.from('access_users').delete().eq('id',access.id)
  if(user)await db.auth.admin.deleteUser(user.id)
