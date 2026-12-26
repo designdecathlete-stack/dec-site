@@ -34,7 +34,8 @@ export async function prepare(api,{container,measurement,pageUrl,reservation,lpI
  const conflicts=existing.filter(t=>!disjoint(t)&&!t.notes?.startsWith(owner)&&t.type==='gaawe'&&t.parameter?.some(p=>p.key==='eventName'&&/^ailp_(line_click|reservation_click|scroll_(25|50|75|90))$/.test(p.value)))
  if(conflicts.length)throw new Error('既存の計測タグと重複する可能性があります：'+conflicts.map(t=>t.name).join('、')+'。既存設定を確認してください。自動で上書きしません。')
  if(existing.some(t=>t.notes?.startsWith(owner)))throw new Error('このLPの自動設定は既に公開済みです。再設定は既存ワークスペースを確認してください。')
- const workspace=await api(container.path+'/workspaces',{method:'POST',body:{name:'AILP '+url.pathname+' '+new Date().toISOString().slice(0,16),description:owner}});await onWorkspace(workspace)
+ const workspaceName='AILP '+url.pathname.replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'')+' '+new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14)
+ const workspace=await api(container.path+'/workspaces',{method:'POST',body:{name:workspaceName,description:owner}});await onWorkspace(workspace)
  const post=async(resource,body)=>api(workspace.path+'/'+resource,{method:'POST',body:{...body,notes:owner}})
  const condition=(type,a,b)=>({type,parameter:[parameter('arg0',a),parameter('arg1',b)]})
  const pageFilter=[condition('equals','{{Page Hostname}}',url.hostname),condition('equals','{{Page Path}}',url.pathname)]

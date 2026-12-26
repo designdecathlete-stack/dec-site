@@ -6,6 +6,7 @@ const writes=[];let id=0
 const mock=async(path,opts={})=>{if(path.endsWith('/versions:live'))return {fingerprint:'base',containerVersionId:'1',tag:[]};writes.push({path,...opts});if(path.endsWith(':create_version'))return {containerVersion:{path:container.path+'/versions/2',fingerprint:'v2',containerVersionId:'2'}};if(path.endsWith('/workspaces'))return {path:container.path+'/workspaces/3',tagManagerUrl:'https://tagmanager.google.com/'};return {triggerId:String(++id),name:opts.body?.name}}
 const plan=await prepare(mock,{container,measurement:'G-TEST',pageUrl:'https://example.com/client/lp1/',reservation:'https://booking.example.com/salon',lpId:'lp-1'},()=>{},()=>{})
 assert.equal(plan.events.length,6)
+assert.match(writes.find(w=>w.path.endsWith('/workspaces')).body.name,/^AILP client-lp1 \d{14}$/)
 assert.equal(writes.filter(w=>w.path.endsWith('/tags')&&w.body.type==='gaawe').length,6)
 assert.ok(writes.filter(w=>w.path.endsWith('/triggers')).every(w=>w.body.filter.some(f=>f.parameter.some(p=>p.value==='/client/lp1/'))))
 assert.ok(writes.filter(w=>w.path.endsWith('/tags')).every(w=>w.body.notes==='AILP managed lp-1'))
