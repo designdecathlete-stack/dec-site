@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import {parse,serialize} from 'parse5'
 import { assertInside } from '../guards/path-guard.js'
 
 const execFileAsync = promisify(execFile)
@@ -597,7 +598,9 @@ export async function createGtmPreview({config,workspace,folderPath,sourcePath,c
  const htmlPath=join(target,'index.html');let html=await readFile(htmlPath,'utf8')
  const ids=[...html.matchAll(/GTM-[A-Z0-9]+/g)].map(m=>m[0])
  if(ids.some(id=>id!==containerId))throw new Error('別のGTMコードが設置されています。二重設置を避けるため、自動置換せず停止しました。')
- if(!/<head\b[^>]*>/i.test(html)||!/<body\b[^>]*>/i.test(html))throw new Error('headとbodyのあるHTMLを用意してください。')
+ // HTML allows omitted head/body tags. Materialize the browser's implied
+ // structure only when needed, and leave the source version untouched.
+ if(!/<head\b[^>]*>/i.test(html)||!/<body\b[^>]*>/i.test(html))html=serialize(parse(html))
  if(!html.includes('googletagmanager.com/gtm.js'))html=html.replace(/<head\b[^>]*>/i,m=>m+`\n<!-- Google Tag Manager -->\n<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${containerId}');</script>\n<!-- End Google Tag Manager -->`)
  if(!html.includes('googletagmanager.com/ns.html'))html=html.replace(/<body\b[^>]*>/i,m=>m+`\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${containerId}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`)
  await writeFile(htmlPath,html,'utf8');await git(['add',previewPath],{cwd:workspace.repo,config});await git(['commit','-m',`Install GTM in preview ${folder}`],{cwd:workspace.repo,config});const commitSha=await git(['rev-parse','HEAD'],{cwd:workspace.repo,config})

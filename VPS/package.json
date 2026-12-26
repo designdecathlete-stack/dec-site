@@ -12,6 +12,7 @@
   "dependencies": {
     "@supabase/supabase-js": "2.56.0",
     "fflate": "0.8.2",
-    "openai": "4.104.0"
+    "openai": "4.104.0",
+    "parse5": "8.1.1"
   }
 }
