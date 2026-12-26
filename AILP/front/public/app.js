@@ -30,7 +30,9 @@ const pageEl=document.querySelector('#page'), crumb=document.querySelector('#cru
 const scoreClass=s=>s>=80?'good':s>=60?'warn':'danger'; const statusClass=s=>s==='公開中'?'live':s==='レビュー中'?'review':'draft';
 function notice(text){toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)}
 function currentAuth(){return window.AILP_AUTH_CONTEXT||{user:null,roles:[],isAdmin:false,supabase:null}}
-const dashboardState={loading:false,loaded:false,error:'',rows:[],lpCreationJobs:[]}
+const dashboardState={loading:false,loaded:false,error:'',rows:[],lpCreationJobs:[],recentJobs:[]}
+const customerState={records:{},loading:{},errors:{},saving:{}}
+const demoMenus={'initial-production':'ヒアリングの提出・承認方法、制作フェーズの保存方法が未確定です。LPの追加・複製は「LP一覧」で利用できます。','meta-ads':'広告アカウントの接続、対象キャンペーンと費用・成果の集計方法が未確定です。','google-ads':'広告アカウントの接続、対象キャンペーンと費用・成果の集計方法が未確定です。',hq:'店舗階層、閲覧権限と横断集計の要件が未確定です。',production:'制作案件・担当者・期限・進捗の管理方法が未確定です。'}
 const ga4AdminState={loading:false,loaded:false,error:'',rows:[],busy:{},configs:{}}
 const apiLogState={loading:false,loaded:false,error:'',rows:[]}
 const detailState={loading:false,loadedFor:null,error:'',overview:null,metrics:[],analysisResults:[],versions:[],deployments:[],jobs:[],artifacts:[],usageLogs:[],jobSteps:[]}
@@ -67,7 +69,7 @@ function publishState(row){
   if(hasPublicUrl(row)) return {label:'運用URLあり',tone:'warn',detail:'URL は存在するが公開管理未接続',isLive:false,isUrlLive:true}
   return {label:'未公開',tone:'error',detail:'公開URL未設定',isLive:false,isUrlLive:false}
 }
-function needsDashboardData(targetPage){return ['dashboard','lps','client','detail','analysis','proposals','execution','versions','history','lp-variants','initial-settings'].includes(targetPage)}
+function needsDashboardData(targetPage){return ['dashboard','lps','client','detail','analysis','proposals','execution','versions','history','lp-variants','initial-settings','customer-info','alerts','settings'].includes(targetPage)}
 function computeHealthScore(row){
   if(!row) return 0
   let score=40
@@ -349,14 +351,17 @@ async function loadDashboardData(force=false){
   dashboardState.error=''
   if(['dashboard','lp-variants','client'].includes(page)) renderWithDetailMenu()
   try{
-    const [overviewResult,creationJobResult]=await Promise.all([
+    const [overviewResult,creationJobResult,recentJobResult]=await Promise.all([
       auth.supabase.from('lp_dashboard_overview').select('*').order('client_name').order('lp_name'),
       auth.supabase.from('lp_jobs').select('*').eq('job_type','create_preview_folder').order('created_at',{ascending:false}).limit(80),
+      auth.supabase.from('lp_jobs').select('id,lp_project_id,job_type,status,error_message,updated_at,created_at').order('created_at',{ascending:false}).limit(500),
     ])
     if(overviewResult.error) throw overviewResult.error
     if(creationJobResult.error) throw creationJobResult.error
+    if(recentJobResult.error) throw recentJobResult.error
     dashboardState.rows=(overviewResult.data||[]).filter(row=>row.status!=='archived'&&row.project_status!=='archived')
     dashboardState.lpCreationJobs=creationJobResult.data||[]
+    dashboardState.recentJobs=recentJobResult.data||[]
     if(dashboardState.rows.length&&!dashboardState.rows.some(row=>row.lp_project_id===selectedLpProjectId)){
       setSelectedFromRow(dashboardState.rows[0])
     }
@@ -1213,11 +1218,11 @@ function apiLogsAdmin(){
   const latest=rows[0]?.created_at||null
   return `<div class="ga4-check-grid"><div class="heading-row"><div><div class="eyebrow">API LOGS</div><h1>APIログ確認</h1><p class="page-sub">Edge Functions の受信、検証、ジョブ投入、失敗内容を時系列で確認できます。</p></div><button class="secondary" data-action="api-log-refresh">一覧を更新</button></div>${apiLogState.error?`<div class="ga4-empty">${escapeHtml(apiLogState.error)}</div>`:''}<div class="ga4-summary-grid"><section class="ga4-summary-card"><small>表示件数</small><strong>${rows.length}</strong><span>直近120件</span></section><section class="ga4-summary-card"><small>Error</small><strong>${errorCount}</strong><span>level=error</span></section><section class="ga4-summary-card"><small>Warn</small><strong>${warnCount}</strong><span>level=warn</span></section><section class="ga4-summary-card"><small>最新ログ</small><strong>${latest?formatDisplayDate(latest):'未取得'}</strong><span>created_at</span></section></div>${apiLogState.loading&&!rows.length?`<div class="ga4-empty">APIログを読み込み中です。</div>`:''}${!rows.length&&!apiLogState.loading?`<div class="ga4-empty">まだ API ログはありません。</div>`:`<section class="panel table-panel"><table><thead><tr><th>時刻</th><th>Function / Stage</th><th>対象</th><th>内容</th><th>結果</th></tr></thead><tbody>${rows.map(row=>`<tr><td><div class="ga4-field-list"><span>${escapeHtml(formatDisplayDate(row.created_at))}</span><span>request <b>${escapeHtml(row.request_id)}</b></span></div></td><td><div class="ga4-field-list"><span>${statusBadge(row.level,row.level==='error'?'error':row.level==='warn'?'warn':'ok')}</span><span><b>${escapeHtml(row.function_name)}</b></span><span>${escapeHtml(row.stage)}</span></div></td><td><div class="ga4-field-list"><span>client <b>${escapeHtml(row.client_name||'--')}</b></span><span>lp <b>${escapeHtml(row.lp_name||'--')}</b></span><span>actor <b>${escapeHtml(row.actor_email||'--')}</b></span></div></td><td><div class="ga4-field-list"><span>${escapeHtml(row.message)}</span>${row.metadata&&Object.keys(row.metadata).length?`<span><b>${escapeHtml(JSON.stringify(row.metadata))}</b></span>`:''}</div></td><td><div class="ga4-field-list"><span>HTTP <b>${escapeHtml(row.http_method||'--')}</b></span><span>Status <b>${escapeHtml(row.status_code||'--')}</b></span><span>Duration <b>${escapeHtml(row.duration_ms||'--')}</b></span></div></td></tr>`).join('')}</tbody></table></section>`}</div>`
 }
-function detailContext(active){return `<div class="back" onclick="go('lps')">‹ LP一覧に戻る</div><section class="panel detail-hero"><div class="detail-heading"><div><div class="eyebrow">LP DETAIL / LP-2025-001</div><h1>${selected.name}</h1><p class="page-sub">${selected.client}　｜　公開URL： <b>https://example.com/lp/eyebee</b></p></div><div><button class="secondary" data-action="rollback">↶ ロールバック</button> <button class="primary" data-action="publish">公開する</button></div></div><div class="detail-meta"><div>ヘルススコア<b><span class="score ${scoreClass(selected.score)}">${selected.score}</span></b></div><div>現在のフェーズ<b>${selected.phase}</b></div><div>最新バージョン<b>v2.4（レビュー中）</b></div><div>次のアクション<b>CTA改善案を確認</b></div></div></section><div class="tabs"><button class="${active==='detail'?'active':''}" onclick="go('detail')">概要</button><button class="${active==='analysis'?'active':''}" onclick="go('analysis')">分析</button><button class="${active==='proposals'?'active':''}" onclick="go('proposals')">改善提案</button><button class="${active==='versions'?'active':''}" onclick="go('versions')">バージョン</button><button>公開履歴</button></div>`}
+function detailContext(active){return `<div class="back" onclick="go('lps')">‹ LP一覧に戻る</div><section class="panel detail-hero"><div class="detail-heading"><div><div class="eyebrow">LP DETAIL / LP-2025-001</div><h1>${selected.name}</h1><p class="page-sub">${selected.client}　｜　公開URL： <b>https://example.com/lp/eyebee</b></p></div><div><button class="secondary" data-action="rollback" disabled title="復元対象の選択・確認手順は未実装です">↶ ロールバック（デモ）</button> <button class="primary" data-action="publish">本番反映へ</button></div></div><div class="detail-meta"><div>ヘルススコア<b><span class="score ${scoreClass(selected.score)}">${selected.score}</span></b></div><div>現在のフェーズ<b>${selected.phase}</b></div><div>最新バージョン<b>v2.4（レビュー中）</b></div><div>次のアクション<b>CTA改善案を確認</b></div></div></section><div class="tabs"><button class="${active==='detail'?'active':''}" onclick="go('detail')">概要</button><button class="${active==='analysis'?'active':''}" onclick="go('analysis')">分析</button><button class="${active==='proposals'?'active':''}" onclick="go('proposals')">改善提案</button><button class="${active==='versions'?'active':''}" onclick="go('versions')">バージョン</button><button>公開履歴</button></div>`}
 function detail(){return detailContext('detail')+`<div class="detail-grid"><section class="panel preview"><div class="phone"><small>EYEBEE</small><h3>印象が変わる<br>目元に、私らしさを。</h3><p>目元の悩みに寄り添う<br>自然なデザインをご提案。</p><div class="line-btn">LINEで予約する</div></div></section><section class="panel detail-info"><h2>AIによる作成意図・レビュー観点</h2><p>働く30代女性の「目元の印象を変えたい」という悩みに焦点を当て、安心感と予約への期待感を両立する構成で設計しています。</p><hr><h2>確認してほしいポイント</h2><ul class="checklist"><li>FVの訴求がターゲットの悩みに刺さっているか</li><li>予約CTAがファーストビューで明確か</li><li>実績・口コミが十分な安心材料になっているか</li></ul><div class="actions"><button class="secondary" data-action="rollback">差し戻す</button><button class="secondary" data-action="approve">条件付き承認</button><button class="primary" data-action="approve">承認する</button></div></section></div>`}
 function analysis(){return `<div class="heading-row"><div><div class="eyebrow">PERFORMANCE</div><h1>LP分析</h1><p class="page-sub">eyebee 岡山黒石店｜まつげパーマ LP のパフォーマンス</p></div><button class="secondary">期間：直近30日 ▾</button></div><div class="stat-grid"><div class="panel stat"><small>セッション</small><strong>12,486</strong><span>+18.2%</span></div><div class="panel stat"><small>CV数</small><strong>599</strong><span>+22.0%</span></div><div class="panel stat"><small>CVR</small><strong>4.80%</strong><span>+0.42pt</span></div><div class="panel stat"><small>直帰率</small><strong>38.4%</strong><span>−4.1pt</span></div></div><div class="dashboard-grid"><section class="panel section-card"><h2>CVR 推移</h2><div class="chart"><svg viewBox="0 0 400 210" preserveAspectRatio="none"><path d="M0 160 C45 90,78 180,120 115 S170 142,211 98 S260 145,300 70 S350 105,400 40" fill="none" stroke="#1768f2" stroke-width="4"/></svg></div></section><section class="panel section-card"><h2>流入チャネル</h2><ul class="mini-list"><li><span>Google / Organic</span><b>46.2%</b></li><li><span>Instagram</span><b>28.7%</b></li><li><span>Google広告</span><b>17.4%</b></li><li><span>Direct</span><b>7.7%</b></li></ul></section><section class="panel section-card"><h2>AIインサイト</h2><p>FV到達後の離脱が前週比で改善。予約ボタンのクリック率は高い一方、料金セクションでの離脱が残っています。</p><button class="primary" onclick="go('proposals')">改善提案を見る</button></section></div>`}
 function proposals(){return `<div class="heading-row"><div><div class="eyebrow">AI OPTIMIZATION</div><h1>改善提案</h1><p class="page-sub">データとAI分析に基づく、優先度順の改善アクションです。</p></div><button class="secondary">eyebee 岡山黒石店 ▾</button></div><div class="proposal-grid">${[['高','ファーストビューの訴求を明確化','現在のFVは画像の印象が強く、ベネフィットが伝わるまでに時間がかかっています。ファーストビューに悩み直結のコピーを追加します。','予測CVR +0.6pt'],['中','料金セクションの比較を簡潔に','料金表への到達後に離脱が見られます。プラン数を絞り、選びやすい比較表示へ変更します。','予測CVR +0.3pt'],['中','予約CTAを追従表示へ','スマートフォンでのスクロール中にも予約導線を維持し、予約率を高めます。','予測CVR +0.2pt'],['低','口コミカードの視認性を改善','評価・ビフォーアフターの実績を、より短時間で読めるレイアウトにします。','安心感向上']].map((p,i)=>`<section class="panel proposal"><div class="tag">優先度：${p[0]}</div><h3>${p[1]}</h3><p>${p[2]}</p><div class="impact"><span class="tag">${p[3]}</span><button class="primary" data-action="approve">提案を承認</button></div></section>`).join('')}</div>`}
-function versions(){return `<div class="heading-row"><div><div class="eyebrow">VERSION CONTROL</div><h1>バージョン管理</h1><p class="page-sub">eyebee 岡山黒石店｜まつげパーマ LP</p></div><button class="primary" data-action="new">＋ 新バージョンを作成</button></div><div class="version-grid">${[['v2.4','最新｜レビュー中','CTAの文言とFVコピーを改善','今日 10:15'],['v2.3','公開中','口コミセクションの見出しを変更','2025/05/18 16:22'],['v2.2','公開履歴','料金プランの表示順を更新','2025/05/08 11:44'],['v2.1','公開履歴','初回公開バージョン','2025/04/26 13:20']].map((v,i)=>`<section class="panel version ${i===0?'current':''}"><div class="version-number">${v[0]}</div><span class="status ${i===0?'review':'live'}">${v[1]}</span><h3>${v[2]}</h3><p class="page-sub">更新：${v[3]}　山田 太郎</p><div class="actions"><button class="secondary">プレビュー</button>${i>0?'<button class="secondary" data-action="rollback">この版に戻す</button>':'<button class="primary" data-action="publish">公開する</button>'}</div></section>`).join('')}</div>`}
+function versions(){return `<div class="heading-row"><div><div class="eyebrow">VERSION CONTROL</div><h1>バージョン管理</h1><p class="page-sub">eyebee 岡山黒石店｜まつげパーマ LP</p></div><button class="primary" data-action="new">＋ 新バージョンを作成</button></div><div class="version-grid">${[['v2.4','最新｜レビュー中','CTAの文言とFVコピーを改善','今日 10:15'],['v2.3','公開中','口コミセクションの見出しを変更','2025/05/18 16:22'],['v2.2','公開履歴','料金プランの表示順を更新','2025/05/08 11:44'],['v2.1','公開履歴','初回公開バージョン','2025/04/26 13:20']].map((v,i)=>`<section class="panel version ${i===0?'current':''}"><div class="version-number">${v[0]}</div><span class="status ${i===0?'review':'live'}">${v[1]}</span><h3>${v[2]}</h3><p class="page-sub">更新：${v[3]}　山田 太郎</p><div class="actions"><button class="secondary">プレビュー</button>${i>0?'<button class="secondary" data-action="rollback">この版に戻す</button>':'<button class="primary" data-action="publish">本番反映へ</button>'}</div></section>`).join('')}</div>`}
 function alerts(){return `<div class="heading-row"><div><div class="eyebrow">MONITORING</div><h1>アラート</h1><p class="page-sub">LPの成果・公開状態・計測に関する異常を監視しています。</p></div><button class="secondary">期間：今週 ▾</button></div><section class="panel">${[['緊急','LPの表示エラーが発生しています','eyebee 岡山北店｜/lp/eyebee','LPの表示を確認し修正する'],['緊急','フォーム送信エラーを検知しました','Resole 田町店｜/contact','フォーム設定・連携を確認する'],['注意','計測タグが停止しています','chacha 給井町店｜GTM-XXXX','タグ設置状況・設定を確認する'],['情報','CVRが先週比で上昇しました','Bianca 銀座店｜+0.8pt','分析レポートを確認する']].map(x=>`<div class="alert-row"><span class="status ${x[0]==='緊急'?'draft':'review'}">${x[0]}</span><div><h3>${x[1]}</h3><p>${x[2]}</p></div><b>${x[3]} →</b><button class="secondary" data-action="other">詳細を確認</button></div>`).join('')}</section>`}
 function render(){const views={dashboard,lps:list,detail,analysis,proposals,versions,alerts}; page=location.hash.replace('#','')||'lps'; const detailTabs=['analysis','proposals','versions']; pageEl.innerHTML=(detailTabs.includes(page)?detailContext(page):'')+(views[page]||list)();crumb.innerHTML=`LP管理 <span>/</span> ${({dashboard:'ダッシュボード',lps:'LP一覧',detail:'LP詳細',analysis:'LP詳細 / 分析',proposals:'LP詳細 / 改善提案',versions:'LP詳細 / バージョン管理',alerts:'アラート'})[page]||'LP一覧'}`;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));buttons()}
 document.querySelector('#search').addEventListener('input',e=>{if(page!=='lps')return;document.querySelectorAll('tbody tr').forEach(r=>r.style.display=r.textContent.includes(e.target.value)?'':'none')});
@@ -1241,7 +1246,7 @@ function enhancedSyncLpPicker(){
   const productionLink=document.querySelector('[data-page="production"]')
   if(productionLink) productionLink.style.display=viewerRole==='client'?'none':''
 }
-function history(){return `<div class="heading-row"><div><div class="eyebrow">PUBLISH HISTORY</div><h1>公開履歴</h1><p class="page-sub">${selected.name} の公開・ロールバック履歴</p></div><button class="primary" data-action="publish">このバージョンを公開</button></div><section class="panel section-card"><ul class="mini-list"><li><span><b>v2.3 を公開</b><br>CTAと料金セクションを更新</span><b>2025/05/18 16:22</b></li><li><span><b>v2.2 を公開</b><br>料金プランの表示順を更新</span><b>2025/05/08 11:44</b></li><li><span><b>v2.1 を公開</b><br>LP初回公開</span><b>2025/04/26 13:20</b></li></ul></section>`}
+function history(){return `<div class="heading-row"><div><div class="eyebrow">PUBLISH HISTORY</div><h1>公開履歴</h1><p class="page-sub">${selected.name} の公開・ロールバック履歴</p></div><button class="primary" data-action="publish">修正実行で本番反映</button></div><section class="panel section-card"><ul class="mini-list"><li><span><b>v2.3 を公開</b><br>CTAと料金セクションを更新</span><b>2025/05/18 16:22</b></li><li><span><b>v2.2 を公開</b><br>料金プランの表示順を更新</span><b>2025/05/08 11:44</b></li><li><span><b>v2.1 を公開</b><br>LP初回公開</span><b>2025/04/26 13:20</b></li></ul></section>`}
 function setFunnelChannel(channel){funnelChannel=channel;renderWithDetailMenu()}
 function funnel(){const data={all:{label:'すべて',spend:'¥182,400',access:'12,486',cv:'599',detail:'広告流入 7,220 ／ 自然流入 5,266'},meta:{label:'Meta広告',spend:'¥82,400',access:'5,480',cv:'238',detail:'Instagram・Facebook経由'},google:{label:'Google広告',spend:'¥100,000',access:'3,120',cv:'191',detail:'検索広告経由'},instagram:{label:'Instagram',spend:'—',access:'1,840',cv:'72',detail:'オーガニック投稿経由'}}[funnelChannel];return `<section class="panel funnel-panel"><div class="funnel-title"><div><h2>マーケティングファネル</h2><div class="funnel-filter"><span>流入経路</span>${[['all','すべて'],['meta','Meta広告'],['google','Google広告'],['instagram','Instagram']].map(([key,label])=>`<button class="${funnelChannel===key?'active':''}" onclick="setFunnelChannel('${key}')">${label}</button>`).join('')}</div></div><span class="funnel-note">広告媒体連携は後フェーズで実装予定</span></div><div class="funnel-flow"><div class="funnel-stage"><small>広告 / 流入経路</small><strong>${data.label}</strong><div class="client">${data.spend}</div></div><div class="funnel-arrow">→</div><div class="funnel-stage"><small>アクセス数</small><strong>${data.access} <small>sessions</small></strong><div class="client">${data.detail}</div></div><div class="funnel-arrow">→</div><div class="funnel-stage"><small>CV数</small><strong>${data.cv} <small>CV</small></strong><div class="client">CVR ${(Number(data.cv.replace(',',''))/Number(data.access.replace(',',''))*100).toFixed(2)}%</div></div></div></section>`}
 reportMonth='2025年5月';
@@ -1327,6 +1332,73 @@ function setClientListFilter(value){clientListFilter=value;renderWithDetailMenu(
 function list(){const clientNames=[...new Set(lps.map(lp=>lp.client))];const clients=clientNames.map(name=>{const clientLps=lps.filter(lp=>lp.client===name);const average=Math.round(clientLps.reduce((sum,lp)=>sum+lp.score,0)/clientLps.length);return {name,lpCount:clientLps.length,average,live:clientLps.filter(lp=>lp.state==='公開中').length,owner:clientLps[0].owner,update:clientLps[0].update}});return `<div class="heading-row"><div><div class="eyebrow">ADMIN / CLIENT MANAGEMENT</div><h1>クライアント一覧</h1><p class="page-sub">クライアントのLP運用状況を確認し、個別クライアント画面を開きます。</p></div><button class="primary" data-action="lp-add-copy">＋ LP追加</button></div><div class="toolbar"><button class="filter-btn active">すべて ${clients.length}</button><button class="filter-btn">要確認 2</button><button class="filter-btn">稼働中 ${clients.length}</button></div><section class="panel table-panel"><table><thead><tr><th>クライアント名</th><th>運用LP数</th><th>平均健全度</th><th>公開中LP</th><th>担当者</th><th>最終更新</th><th></th></tr></thead><tbody>${clients.map(client=>`<tr class="row-link"><td><button class="client-open client-name" data-action="open-client" data-client="${client.name}">${client.name}<span>個別クライアント画面を開く →</span></button></td><td><b>${client.lpCount} 件</b></td><td><span class="score ${scoreClass(client.average)}">${client.average}</span></td><td>${client.live} 件</td><td><div class="person"><span class="avatar">${client.owner.slice(0,1)}</span>${client.owner}</div></td><td>${client.update}</td><td>›</td></tr>`).join('')}</tbody></table><div class="pagination"><span>${clients.length} クライアントを表示</span></div></section>`}
 function production(){return `<div class="heading-row"><div><div class="eyebrow">LP PRODUCTION</div><h1>新規LP制作一覧</h1><p class="page-sub">新規LPの制作進捗を管理する画面です。</p></div><span class="tag">機能実装は後フェーズ</span></div><div class="stat-grid"><div class="panel stat"><small>制作中</small><strong>${productionItems.length} <small>件</small></strong><span>今週公開予定 1件</span></div><div class="panel stat"><small>レビュー待ち</small><strong>1 <small>件</small></strong><span>設計済み</span></div><div class="panel stat"><small>素材待ち</small><strong>1 <small>件</small></strong><span>設計済み</span></div><div class="panel stat"><small>平均進捗</small><strong>${Math.round(productionItems.reduce((sum,item)=>sum+item.progress,0)/productionItems.length)}%</strong><span>表示用データ</span></div></div><section class="panel production-panel"><div class="production-head"><span>LP / クライアント</span><span>現在の工程</span><span>担当者</span><span>進捗</span><span>期限</span><span>次アクション</span></div>${productionItems.map(item=>`<div class="production-row"><div><b>${item.name}</b><small>${item.client}</small></div><div><span class="tag">${item.phase}</span></div><div>${item.owner}</div><div><b>${item.progress}%</b><div class="bar"><i style="width:${item.progress}%"></i></div></div><div>${item.due}</div><div>${item.next}</div></div>`).join('')}</section>`}
 function initialProductionLegacy(){return `<div class="client-page-label">個別クライアント画面　/　${selected.client}</div><div class="heading-row"><div><div class="eyebrow">INITIAL LP PRODUCTION</div><h1>初期LP制作</h1><p class="page-sub">ベースのLPテンプレートをもとに、ヒアリングからクライアント確認までを一元管理します。</p></div><button class="secondary" onclick="go('initial-settings')">ベースLPを設定</button></div><section class="panel template-source"><div><span>BASE TEMPLATE</span><h2>eyebee サロン集客LPテンプレート</h2><p>GitHub：github.com/eyebee/lp-website　/　フォルダ：/templates/salon-acquisition</p></div><div><b>ベースLP</b><small>このテンプレートを複製して制作します</small></div></section><section class="initial-workflow"><article class="done"><i>1</i><div><b>テンプレートを複製</b><small>ベースLPテンプレートをクライアント用に作成</small></div><span>完了</span></article><article class="active"><i>2</i><div><b>ヒアリングGPTsを提出</b><small>クライアントがGPTsで回答し、提出</small></div><span>提出待ち</span></article><article><i>3</i><div><b>担当者がLP制作</b><small>提出内容をもとにコピー・構成を作成</small></div><span>未着手</span></article><article><i>4</i><div><b>重要画像を個別生成</b><small>FV・オファー・CTAの画像を生成</small></div><span>未着手</span></article><article><i>5</i><div><b>クライアント確認</b><small>プレビューURLで確認・承認</small></div><span>未着手</span></article></section><div class="initial-work-grid"><section class="panel hearing-management"><header><div><span>CLIENT HEARING</span><h3>ヒアリングGPTsの管理</h3></div><button class="secondary" data-action="send-hearing-gpt">GPTsを案内</button></header><div class="hearing-state"><span>クライアント提出状況</span><b>未提出</b><small>依頼送信後、クライアントはGPTsの回答結果をここへ提出します。</small></div><div class="hearing-deliverable"><b>提出される内容</b><span>サービス内容 / ターゲット / 強み / 競合 / 画像素材 / CV目的</span></div><button class="primary" data-action="review-hearing">提出内容を確認してLP制作へ進む</button></section><section class="panel production-work"><span>INTERNAL PRODUCTION</span><h3>担当者のLP制作</h3><ul><li>ヒアリング内容から訴求・構成・コピーを反映</li><li>テンプレートのセクションをクライアント用に編集</li><li>GTM・CV設定を引き継ぎ</li></ul><div><b>担当：山田 太郎</b><small>着手条件：ヒアリングGPTs提出済み</small></div></section></div><section class="panel initial-assets"><header><div><span>FOCUSED IMAGE GENERATION</span><h3>重要3要素の画像生成</h3><p>LP全体とは別に、成果へ影響するFV・オファー・CTAを個別に生成します。</p></div><button class="primary" data-action="generate-initial-assets">画像を生成する</button></header><div><article><b>01</b><h4>ファーストビュー</h4><p>メインビジュアル・悩み訴求・初回価格</p><span>生成待ち</span></article><article><b>02</b><h4>オファー</h4><p>特典・価格・期限が伝わる画像</p><span>生成待ち</span></article><article><b>03</b><h4>CTA</h4><p>予約行動を促すボタン・補足画像</p><span>生成待ち</span></article></div></section><section class="panel initial-preview"><div><span>CLIENT PREVIEW</span><h3>クライアント確認用プレビュー</h3><p>制作完了後は、仮URLでLPを確認してもらい、承認後に公開します。</p><code>https://preview.example.com/eyebee/initial-lp</code></div><div><span>ステータス：制作前</span><button class="secondary" data-action="send-initial-preview">プレビューを送信</button></div></section>`}
+function parseClientNotes(notes){
+  try{const value=JSON.parse(notes||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))return value}catch{}
+  return {memo:String(notes||'')}
+}
+async function loadCustomerInfo(){
+  const id=getSelectedDashboardRow()?.client_id,auth=currentAuth()
+  if(!id||!auth.supabase||customerState.records[id]||customerState.loading[id]||customerState.errors[id])return
+  customerState.loading[id]=true
+  try{
+    const {data,error}=await auth.supabase.from('clients').select('id,name,slug,notes,updated_at').eq('id',id).single()
+    if(error)throw error
+    customerState.records[id]=data
+  }catch(error){customerState.errors[id]=error.message}
+  finally{customerState.loading[id]=false;if(page==='customer-info'&&getSelectedDashboardRow()?.client_id===id)renderWithDetailMenu()}
+}
+function registeredCustomerInfo(){
+  const row=getSelectedDashboardRow(),id=row?.client_id,record=customerState.records[id]
+  if(!record){setTimeout(loadCustomerInfo,0);return `<h1>顧客情報</h1><section class="panel section-card">${escapeHtml(customerState.errors[id]||dashboardState.error||'顧客情報を読み込んでいます。')}${customerState.errors[id]?'<button class="secondary" data-action="customer-retry">再読込</button>':''}</section>`}
+  const notes=parseClientNotes(record.notes),readOnly=!currentAuth().isAdmin,busy=customerState.saving[id]
+  return `<div class="client-page-label">個別クライアント画面 / ${escapeHtml(record.name)}</div><h1>顧客情報</h1><p class="page-sub">クライアント登録時の情報です。同じクライアントのLPで共有します。</p><section class="panel section-card"><div class="ga4-field-list"><label>クライアント名<input data-customer="name" value="${escapeHtml(record.name)}" ${readOnly||busy?'disabled':''} maxlength="200"></label><label>URL名<input readonly value="${escapeHtml(record.slug)}"></label><label>担当者<input data-customer="contact" value="${escapeHtml(notes.contact||'')}" ${readOnly||busy?'disabled':''} maxlength="200"></label><label>メールアドレス<input type="email" data-customer="email" value="${escapeHtml(notes.email||'')}" ${readOnly||busy?'disabled':''} maxlength="320"></label><label>共有メモ<textarea data-customer="memo" ${readOnly||busy?'disabled':''} maxlength="10000">${escapeHtml(notes.memo||'')}</textarea></label><span>最終更新 ${escapeHtml(formatDisplayDate(record.updated_at))}</span>${customerState.errors[id]?`<p role="alert">${escapeHtml(customerState.errors[id])}</p>`:''}${readOnly?'<p>編集は管理者が行えます。</p>':`<button class="primary" data-action="customer-save" ${busy?'disabled':''}>${busy?'保存中…':'顧客情報を保存'}</button>`}</div></section>`
+}
+async function saveCustomerInfo(){
+  const auth=currentAuth(),id=getSelectedDashboardRow()?.client_id,record=customerState.records[id]
+  if(!auth.isAdmin||!record||customerState.saving[id])return
+  const input=key=>document.querySelector(`[data-customer="${key}"]`)
+  const name=input('name').value.trim(),email=input('email').value.trim()
+  if(!name){notice('クライアント名を入力してください。');return}
+  if(!input('email').checkValidity()){notice('メールアドレスを確認してください。');return}
+  const notes={...parseClientNotes(record.notes),contact:input('contact').value.trim(),email,memo:input('memo').value.trim()}
+  customerState.saving[id]=true;customerState.errors[id]=''
+  document.querySelector('[data-action="customer-save"]').disabled=true
+  document.querySelector('[data-action="customer-save"]').textContent='保存中…'
+  try{
+    const {data,error}=await auth.supabase.from('clients').update({name,notes:JSON.stringify(notes)}).eq('id',id).eq('updated_at',record.updated_at).select('id,name,slug,notes,updated_at').maybeSingle()
+    if(error)throw error
+    if(!data)throw new Error('他の操作で更新されました。再読込して内容を確認してください。')
+    customerState.records[id]=data
+    await loadDashboardData(true)
+    notice('顧客情報を保存しました。')
+  }catch(error){customerState.errors[id]=error.message;notice('保存できませんでした。入力内容を確認してください。')}
+  finally{customerState.saving[id]=false;if(page==='customer-info'&&getSelectedDashboardRow()?.client_id===id){
+    if(customerState.errors[id]){const button=document.querySelector('[data-action="customer-save"]');if(button){button.disabled=false;button.textContent='顧客情報を保存'}notice(customerState.errors[id])}
+    else renderWithDetailMenu()
+  }}
+}
+function operationalAlerts(){
+  const alerts=[]
+  const latest=new Map()
+  for(const job of dashboardState.recentJobs||[]){const key=job.lp_project_id+':'+job.job_type;if(!latest.has(key))latest.set(key,job)}
+  for(const row of currentDashboardRows()){
+    if(row.latest_sync_status==='failed')alerts.push({row,title:'GA4同期失敗',body:row.latest_sync_error_message||'GA4接続・閲覧権限を確認してください。',target:'ga4-admin'})
+    else if(row.ga4_connection_status!=='configured')alerts.push({row,title:'GA4設定を確認',body:'GA4の接続設定が完了していません。',target:'google-setup'})
+    for(const job of latest.values())if(job.lp_project_id===row.lp_project_id&&job.status==='failed')alerts.push({row,title:`処理失敗：${job.job_type}`,body:job.error_message||'ジョブの失敗理由をLP詳細で確認してください。',target:job.job_type==='propose_improvements'?'proposals':'execution',job})
+  }
+  return alerts
+}
+function registeredAlerts(){
+  const items=operationalAlerts()
+  return `<div class="heading-row"><div><h1>アラート</h1><p class="page-sub">登録情報・最新GA4同期・直近500ジョブの種別ごとの最新失敗を表示します。ページ表示時と更新ボタンで取得します。LP表示・フォーム・タグの常時監視は未対応です。</p></div><button class="secondary" data-action="dashboard-refresh">更新</button></div>${dashboardState.error?`<p role="alert">${escapeHtml(dashboardState.error)}</p>`:''}<section class="panel section-card">${dashboardState.loading?'読み込み中…':items.length?items.map(item=>`<div class="alert-row"><div><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.row.client_name)} / ${escapeHtml(item.row.lp_name)}</p><p>${escapeHtml(item.body)}</p>${item.job?`<small>job ${escapeHtml(item.job.id.slice(0,8))} / ${escapeHtml(formatDisplayDate(item.job.updated_at))}</small>`:''}</div><button class="secondary" data-action="alert-open" data-lp-id="${escapeHtml(item.row.lp_project_id)}" data-target="${item.target}">確認する</button></div>`).join(''):'確認対象のアラートはありません。'}</section>`
+}
+function operationalSettings(){
+  return `<h1>設定</h1><p class="page-sub">利用できる設定を選んでください。GA4・GTMはLPごとに設定します。</p><section class="panel section-card"><div class="ga4-actions"><button class="primary" onclick="go('lps')">クライアント・LPを選ぶ</button>${currentAuth().isAdmin?`<button class="secondary" onclick="go('client-onboarding')">クライアント追加</button><button class="secondary" onclick="go('ga4-admin')">GA4接続確認</button><button class="secondary" onclick="go('user-settings')">ユーザー設定</button><button class="secondary" onclick="go('api-logs')">APIログ</button>`:''}</div></section><section class="panel section-card"><h2>準備中の機能</h2><p>本部管理は店舗階層・権限・集計の要件確認後に実装します。</p><button class="secondary" onclick="go('hq')">本部管理（デモ）を見る</button></section>`
+}
+function renderMenuDemo(content,key){
+  if(!demoMenus[key])return content
+  return `<section class="panel section-card" role="status"><h2>この画面は（デモ）です</h2><p>${escapeHtml(demoMenus[key])}</p><p>表示内容は見本です。保存・送信・生成・公開は実行できません。</p></section><fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${content}</fieldset>`
+}
 function initialSettings(){
   const row=getSelectedDashboardRow()
   if(!row)return `<h1>初期設定</h1><section class="panel section-card">${escapeHtml(dashboardState.error||'登録済みLPを読み込んでいます。')}</section>`
@@ -1356,13 +1428,13 @@ function initialProduction(){const phases=['テンプレート複製','ヒアリ
 function bindProductionActions(){}
 function renderWithDetailMenu(){
   const auth=currentAuth();
-  const views={dashboard,production,lps:list,'ga4-admin':ga4Admin,'api-logs':apiLogsAdmin,client:clientHome,detail,analysis,proposals,versions,history,'initial-production':initialProduction,'customer-info':customerInfo,'initial-settings':initialSettings,'lp-variants':lpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts,hq,settings};
+  const views={dashboard,production,lps:list,'ga4-admin':ga4Admin,'api-logs':apiLogsAdmin,client:clientHome,detail,analysis,proposals,versions,history,'initial-production':initialProduction,'customer-info':registeredCustomerInfo,'initial-settings':initialSettings,'lp-variants':lpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts:registeredAlerts,hq,settings:operationalSettings};
   page=location.hash.replace('#','')||'lps';
   if((page==='ga4-admin'||page==='api-logs')&&!auth.isAdmin){
     page='dashboard';
     location.hash='dashboard';
   }
-  pageEl.innerHTML=(views[page]||list)();
+  pageEl.innerHTML=renderMenuDemo((views[page]||list)(),page);
   if(page==='dashboard') loadDashboardData();
   if(page==='ga4-admin') loadGa4AdminData();
   if(page==='api-logs') loadApiLogData();
@@ -1384,7 +1456,7 @@ function renderWithDetailMenu(){
     if(detailTab==='foc'&&focStage==='request'){const list=pageEl.querySelector('.foc-current-list');if(list)list.insertAdjacentHTML('beforebegin',`<section class="foc-ai-plan"><header><div><span>AI ANALYSIS → FOC IMPROVEMENT</span><h3>データに基づくFOC改善提案</h3><p>GA4の実績とLP内イベントをもとに、改善優先度と画像生成用の指示文を作成しました。</p></div><button class="secondary" data-action="apply-foc-instructions">指示文を反映</button></header><div class="foc-ai-grid"><article><b>01　ファーストビュー画像</b><p><strong>根拠：</strong>FV離脱率は12.8%。Meta広告の流入は全体の44%を占める一方、初回10秒以内の離脱が多いため、悩みと変化を画像で即時に伝える必要があります。</p><code>30代女性が共感しやすい、清潔感のある目元のクローズアップ。疲れて見える悩みから、自然で上品な印象へ変化する期待感を表現。余白を残し、初回価格が読みやすい構図。</code></article><article><b>02　オファー</b><p><strong>根拠：</strong>料金プラン到達後の離脱率は31.4%で最も高い状態です。初回価格と通常価格の違い、予約の手軽さを一画面で理解できる必要があります。</p><code>初回限定5,500円を最も大きく表示。通常価格との差額と「24時間Web予約OK」を添え、特典の期限と予約の簡単さが一目で伝わるデザイン。</code></article><article><b>03　CTA</b><p><strong>根拠：</strong>CTAクリック率は15.2%ですが、クリック後のフォーム離脱は22.1%です。「予約」より先に空き状況を確認できる安心感を伝えることで心理的負担を下げます。</p><code>CTA文言は「LINEで空き状況を確認する」。補足に「24時間受付・1分で予約完了」を置き、緑を基調に安心感と押しやすさを持たせる。</code></article></div></section>`);}
   }
   const labels={dashboard:'管理者画面 / ダッシュボード',production:'新規LP制作一覧',lps:'管理者画面 / クライアント一覧','ga4-admin':'管理者画面 / GA4接続確認','api-logs':'管理者画面 / APIログ',client:'個別クライアント画面 / 概要',detail:'LP詳細', 'initial-production':'個別クライアント画面 / 初期LP制作','customer-info':'個別クライアント画面 / 顧客情報','initial-settings':'個別クライアント画面 / 初期設定','lp-variants':'個別クライアント画面 / LP一覧','meta-ads':'個別クライアント画面 / META広告','google-ads':'個別クライアント画面 / Google広告',analysis:'LP詳細 / 分析',proposals:'LP詳細 / 改善提案',versions:'LP詳細 / バージョン管理',history:'LP詳細 / 公開履歴',alerts:'管理者画面 / アラート',hq:'管理者画面 / 本部管理',settings:'管理者画面 / 設定'};
-  crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}`;
+  crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}${demoMenus[page]?'（デモ）':''}`;
   document.querySelectorAll('[data-page]').forEach(link=>link.classList.toggle('active',link.dataset.page===page));
   document.querySelectorAll('[data-detail-page]').forEach(link=>link.classList.toggle('active',link.dataset.detailPage===page));
   const adminPages=['google-setup','client-onboarding','dashboard','lps','ga4-admin','api-logs','alerts','production','hq','settings'];
@@ -1641,7 +1713,7 @@ function enhancedDetailContext(active){
   const analysis=latestAnalysisResult()
   const score=computeHealthScore(row)
   const publish=publishState(row)
-  return `<div class="back" onclick="go('lp-variants')">‹ LP一覧に戻る</div><section class="panel detail-hero"><div class="detail-heading"><div><div class="eyebrow">LP DETAIL / ${escapeHtml(row?.folder_path||'LP')}</div><h1>${escapeHtml(row?.lp_name||selected.name)}</h1><p class="page-sub">${escapeHtml(row?.client_name||selected.client)} ｜ 公開URL： <b>${escapeHtml(row?.public_url||'未設定')}</b></p></div><div><button class="secondary" data-action="rollback">↶ ロールバック</button> <button class="primary" data-action="publish">公開する</button></div></div><div class="detail-meta"><div>ヘルススコア<b><span class="score ${scoreClass(score)}">${score}</span></b></div><div>公開状態<b>${statusBadge(publish.label,publish.tone)}</b></div><div>最新バージョン<b>${escapeHtml(latestVersion?.version_label||row?.live_version_label||'未設定')}</b></div><div>次のアクション<b>${analysis?'改善点を確認':'GA,分析を実行'}</b></div></div></section><div class="tabs"><button class="${active==='detail'?'active':''}" onclick="go('detail')">サマリー</button><button class="${active==='analysis'?'active':''}" onclick="go('analysis')">GA,分析</button><button class="${active==='proposals'?'active':''}" onclick="go('proposals')">改善点の洗い出し</button><button class="${active==='execution'?'active':''}" onclick="go('execution')">修正実行</button><button class="${active==='versions'?'active':''}" onclick="go('versions')">改善履歴・バージョン</button></div>`
+  return `<div class="back" onclick="go('lp-variants')">‹ LP一覧に戻る</div><section class="panel detail-hero"><div class="detail-heading"><div><div class="eyebrow">LP DETAIL / ${escapeHtml(row?.folder_path||'LP')}</div><h1>${escapeHtml(row?.lp_name||selected.name)}</h1><p class="page-sub">${escapeHtml(row?.client_name||selected.client)} ｜ 公開URL： <b>${escapeHtml(row?.public_url||'未設定')}</b></p></div><div><button class="secondary" data-action="rollback" disabled title="復元対象の選択・確認手順は未実装です">↶ ロールバック（デモ）</button> <button class="primary" data-action="publish">本番反映へ</button></div></div><div class="detail-meta"><div>ヘルススコア<b><span class="score ${scoreClass(score)}">${score}</span></b></div><div>公開状態<b>${statusBadge(publish.label,publish.tone)}</b></div><div>最新バージョン<b>${escapeHtml(latestVersion?.version_label||row?.live_version_label||'未設定')}</b></div><div>次のアクション<b>${analysis?'改善点を確認':'GA,分析を実行'}</b></div></div></section><div class="tabs"><button class="${active==='detail'?'active':''}" onclick="go('detail')">サマリー</button><button class="${active==='analysis'?'active':''}" onclick="go('analysis')">GA,分析</button><button class="${active==='proposals'?'active':''}" onclick="go('proposals')">改善点の洗い出し</button><button class="${active==='execution'?'active':''}" onclick="go('execution')">修正実行</button><button class="${active==='versions'?'active':''}" onclick="go('versions')">改善履歴・バージョン</button></div>`
 }
 function enhancedDetail(){
   const row=detailState.overview||getSelectedDashboardRow()
@@ -1675,7 +1747,7 @@ function enhancedHistory(){
   const versions=currentVersions().filter(version=>version.is_production||version.published_at)
   const deployments=detailState.deployments||[]
   const timeline=[...versions.map(version=>({date:version.published_at||version.created_at,title:`${version.version_label||version.commit_sha?.slice(0,7)||'version'} を登録`,body:version.change_summary||'変更概要未設定'})),...deployments.map(deploy=>({date:deploy.deployed_at||deploy.created_at,title:`${deploy.status||'deploy'} / ${deploy.commit_sha?.slice(0,7)||'--'}`,body:deploy.public_url||deploy.deploy_url||'URL未設定'}))].sort((a,b)=>String(b.date).localeCompare(String(a.date)))
-  return enhancedDetailContext('history')+`<div class="heading-row"><div><div class="eyebrow">PUBLISH HISTORY</div><h1>公開履歴</h1><p class="page-sub">${escapeHtml((detailState.overview||getSelectedDashboardRow())?.lp_name||selected.name)} の公開・デプロイ履歴</p></div><button class="primary" data-action="publish">このバージョンを公開</button></div>${timeline.length?`<section class="panel section-card"><ul class="mini-list">${timeline.map(item=>`<li><span><b>${escapeHtml(item.title)}</b><br>${escapeHtml(item.body)}</span><b>${escapeHtml(formatDisplayDate(item.date))}</b></li>`).join('')}</ul></section>`:`<div class="panel ga4-empty">公開履歴がまだありません。</div>`}`
+  return enhancedDetailContext('history')+`<div class="heading-row"><div><div class="eyebrow">PUBLISH HISTORY</div><h1>公開履歴</h1><p class="page-sub">${escapeHtml((detailState.overview||getSelectedDashboardRow())?.lp_name||selected.name)} の公開・デプロイ履歴</p></div><button class="primary" data-action="publish">修正実行で本番反映</button></div>${timeline.length?`<section class="panel section-card"><ul class="mini-list">${timeline.map(item=>`<li><span><b>${escapeHtml(item.title)}</b><br>${escapeHtml(item.body)}</span><b>${escapeHtml(formatDisplayDate(item.date))}</b></li>`).join('')}</ul></section>`:`<div class="panel ga4-empty">公開履歴がまだありません。</div>`}`
 }
 function lpPreviewUrl(row){
   const url=String(row?.public_url||'')
@@ -2035,6 +2107,7 @@ function enhancedButtons(){
   document.querySelectorAll('[data-action]').forEach(button=>{
     button.onclick=event=>{
       const action=button.dataset.action
+      if(demoMenus[page])return
       if(action==='detail'){
         if(button.dataset.lpId) setSelectedLpFromId(button.dataset.lpId)
         else selected=lps.find(item=>item.name===button.dataset.name)||selected
@@ -2045,6 +2118,9 @@ function enhancedButtons(){
         else selected=lps.find(item=>item.client===button.dataset.client)||selected
         go('client')
       }
+      else if(action==='customer-save'){saveCustomerInfo()}
+      else if(action==='customer-retry'){const id=getSelectedDashboardRow()?.client_id;delete customerState.records[id];delete customerState.errors[id];renderWithDetailMenu()}
+      else if(action==='alert-open'){setSelectedLpFromId(button.dataset.lpId);if(button.dataset.target==='google-setup')openGoogleSetup();else go(button.dataset.target)}
       else if(action==='analyze-run'){ runLpAnalysis() }
       else if(action==='vps-propose'){ requestCodexProposal() }
       else if(action==='vps-apply-draft'){ enqueueLpJob('apply_to_draft',{push:true,html_executor:'codex'}) }
@@ -2077,7 +2153,7 @@ function enhancedButtons(){
         }
         go('detail')
       }
-      else if(action==='publish'){ notice('現在は本番公開を停止しています。承認後もdraft側だけ更新します。') }
+      else if(action==='publish'){go('execution')}
       else if(action==='rollback'){ notice('ロールバック操作の実行基盤は VPS 導入後に接続します。') }
       else if(action==='new'){ notice('新規作成フローの UI は整備済みです。実ファイル複製は VPS 導入後に接続します。') }
       else { notice('操作を受け付けました。') }
@@ -2112,20 +2188,20 @@ function enhancedButtons(){
 }
 function enhancedRenderWithDetailMenu(){
   const auth=currentAuth()
-  const views={'google-setup':googleSetupView,'client-onboarding':clientOnboarding,dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':customerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts,hq,settings}
+  const views={'google-setup':googleSetupView,'client-onboarding':clientOnboarding,dashboard:enhancedDashboard,production,lps:enhancedList,'ga4-admin':ga4Admin,'api-logs':enhancedApiLogsAdmin,'user-settings':userSettingsAdmin,client:enhancedClientHome,detail:enhancedDetail,analysis:enhancedAnalysis,proposals:enhancedProposals,execution:enhancedExecution,versions:enhancedVersions,history:enhancedHistory,'initial-production':initialProduction,'customer-info':registeredCustomerInfo,'initial-settings':initialSettings,'lp-variants':enhancedLpVariants,'meta-ads':metaAds,'google-ads':googleAds,alerts:registeredAlerts,hq,settings:operationalSettings}
   page=location.hash.replace('#','')||'lps'
   if((page==='ga4-admin'||page==='api-logs'||page==='user-settings')&&!auth.isAdmin){
     page='dashboard'
     location.hash='dashboard'
   }
-  pageEl.innerHTML=(views[page]||list)()
+  pageEl.innerHTML=renderMenuDemo((views[page]||list)(),page)
   if(needsDashboardData(page)) loadDashboardData()
   if(['detail','analysis','proposals','execution','versions','history'].includes(page)) loadDetailData()
   if(page==='ga4-admin') loadGa4AdminData()
   if(page==='api-logs') loadApiLogData()
   if(page==='user-settings') loadUserSettingsData()
   const labels={dashboard:'管理者画面 / ダッシュボード',production:'新規LP制作一覧',lps:'管理者画面 / クライアント一覧','ga4-admin':'管理者画面 / GA4接続確認','api-logs':'管理者画面 / APIログ','user-settings':'管理者画面 / ユーザー設定',client:'個別クライアント画面 / 概要',detail:'LP詳細 / サマリー','initial-production':'個別クライアント画面 / 初期LP制作','customer-info':'個別クライアント画面 / 顧客情報','initial-settings':'個別クライアント画面 / 初期設定','lp-variants':'個別クライアント画面 / LP一覧','meta-ads':'個別クライアント画面 / META広告','google-ads':'個別クライアント画面 / Google広告',analysis:'LP詳細 / GA,分析',proposals:'LP詳細 / 改善点の洗い出し',execution:'LP詳細 / 修正実行',versions:'LP詳細 / バージョン管理',history:'LP詳細 / 公開履歴',alerts:'管理者画面 / アラート',hq:'管理者画面 / 本部管理',settings:'管理者画面 / 設定'}
-  crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}`
+  crumb.innerHTML=`LP管理 <span>/</span> ${labels[page]||labels.lps}${demoMenus[page]?'（デモ）':''}`
   document.querySelectorAll('[data-page]').forEach(link=>link.classList.toggle('active',link.dataset.page===page))
   document.querySelectorAll('[data-detail-page]').forEach(link=>link.classList.toggle('active',link.dataset.detailPage===page))
   const adminPages=['google-setup','client-onboarding','dashboard','lps','ga4-admin','api-logs','user-settings','alerts','production','hq','settings']
@@ -2139,6 +2215,8 @@ function enhancedRenderWithDetailMenu(){
   if(apiLogLink) apiLogLink.style.display=auth.isAdmin&&viewerRole!=='client'?'':'none'
   const userSettingsLink=document.querySelector('[data-page="user-settings"]')
   if(userSettingsLink) userSettingsLink.style.display=auth.isAdmin&&viewerRole!=='client'?'':'none'
+  const alertCount=operationalAlerts().length
+  document.querySelectorAll('[data-page="alerts"] b,#alertCount').forEach(badge=>{badge.textContent=String(alertCount);badge.hidden=alertCount===0})
   enhancedSyncLpPicker()
   enhancedButtons()
   bindOnboardingDropzone()
