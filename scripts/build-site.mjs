@@ -20,6 +20,7 @@ const legacyPublicDirs = [
   'lifutage-shintokorozawa-lp',
   'marr',
   'google-sample',
+  'test10',
   'resole',
   'site-map',
   'splender',
