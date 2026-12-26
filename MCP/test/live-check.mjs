@@ -76,6 +76,13 @@ try{
  const info=await managementClient.callTool({name:'ailp_get_client',arguments:{client_id:testClientId}});assert.equal(info.structuredContent.client.id,testClientId)
  const changed=await managementClient.callTool({name:'ailp_update_client',arguments:{client_id:testClientId,name:'Disposable updated',expected_updated_at:info.structuredContent.client.updated_at,operation_id:randomUUID()}});assert.ok(!changed.isError,JSON.stringify(changed))
  const settings=await managementClient.callTool({name:'ailp_get_settings',arguments:{lp_id:own.id}});assert.ok(!settings.isError)
+ if(process.env.AILP_MCP_LIVE_GA4_TEST==='1'){
+  const measured=await checked(db.from('lp_projects').select('id').eq('folder_path','test10/lp1').single())
+  const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10)
+  const sync=await managementClient.callTool({name:'ailp_sync_ga4',arguments:{lp_id:measured.id,date_from:yesterday,date_to:yesterday}})
+  assert.ok(!sync.isError,JSON.stringify(sync));assert.ok(sync.structuredContent.jobs?.some(j=>j.status==='succeeded'),JSON.stringify(sync))
+  console.log('LIVE GA4 PASS: MCP -> existing GA4 service-account sync -> stored sync result.')
+ }
  const google=await managementClient.callTool({name:'ailp_google_connect',arguments:{lp_id:own.id}});assert.ok(!google.isError);assert.ok(google.structuredContent.authorization_url.includes('google_mcp='))
  testAccessEmail='mcp-empty-access-'+randomUUID()+'@example.invalid'
  const prepared=await managementClient.callTool({name:'ailp_prepare_access_change',arguments:{email:testAccessEmail,full_name:'Disposable no-access fixture',role:'lp_dashboard',is_active:false,lps:[]}});assert.ok(!prepared.isError,JSON.stringify(prepared))
@@ -100,7 +107,7 @@ try{
   assert.equal(after.structuredContent.html,source.structuredContent.html)
   console.log('LIVE DRAFT PASS: MCP -> DB -> VPS -> Git preview; production HTML unchanged.')
  }
- console.log('LIVE PASS: OAuth/PKCE, account isolation, revocation, management scope, real HTTP client create/update/idempotency, settings, Google authorization link, exact access confirmation/replay. No LP jobs or Google changes were created.')
+ console.log('LIVE PASS: OAuth/PKCE, account isolation, revocation, management scope, real HTTP client create/update/idempotency, settings, Google authorization link, exact access confirmation/replay. Production LP and Google configuration unchanged.')
 }finally{
  if(managementClient)await managementClient.close().catch(()=>{})
  if(testAccessEmail)await db.from('access_users').delete().eq('email',testAccessEmail)

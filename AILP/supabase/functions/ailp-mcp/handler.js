@@ -13,7 +13,7 @@ export function createHandler(db){return async req=>{
  try{
   if(req.method==='OPTIONS')return decorate(new Response(null,{status:204}))
   const info=metadata(path);if(info&&req.method==='GET')return decorate(info)
-  if(path==='/health'&&req.method==='GET')return decorate(Response.json({ok:true,service:'ailp-mcp',version:'1.0.0'}))
+  if(path==='/health'&&req.method==='GET')return decorate(Response.json({ok:true,service:'ailp-mcp',version:'2.0.0'}))
   if(management.has(path)&&origin&&origin!==new URL(APP).origin)throw new HttpError(403,'Use the AILP app to authorize this connection')
   if(!['GET','POST','DELETE'].includes(req.method))throw new HttpError(405,'Method not allowed')
   if(path==='/register'&&!await check(db.rpc('mcp_rate_limit',{p_key:'register:global',p_max:300})))throw new HttpError(429,'Registration rate limit reached','temporarily_unavailable')
