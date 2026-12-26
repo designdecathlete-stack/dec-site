@@ -1,6 +1,6 @@
 const GTM='https://tagmanager.googleapis.com/tagmanager/v2/'
 const ADMIN='https://analyticsadmin.googleapis.com/v1beta/'
-export const SCOPES=['https://www.googleapis.com/auth/analytics.readonly','https://www.googleapis.com/auth/tagmanager.edit.containers','https://www.googleapis.com/auth/tagmanager.edit.containerversions','https://www.googleapis.com/auth/tagmanager.publish']
+export const SCOPES=['https://www.googleapis.com/auth/analytics.readonly','https://www.googleapis.com/auth/analytics.edit','https://www.googleapis.com/auth/tagmanager.edit.containers','https://www.googleapis.com/auth/tagmanager.edit.containerversions','https://www.googleapis.com/auth/tagmanager.publish']
 export const parameter=(key,value,type='template')=>({key,value:String(value),type})
 export function eventTag(name,measurement,triggerId,variables){return {name,type:'gaawe',parameter:[parameter('measurementIdOverride',measurement),parameter('eventName',name.split(' / ').pop()),{type:'list',key:'eventSettingsTable',list:Object.entries(variables).map(([key,value])=>({type:'map',map:[parameter('parameter',key),parameter('parameterValue',value)]}))}],firingTriggerId:[triggerId],tagFiringOption:'oncePerEvent'}}
 export function trackerCode(pageUrl,reservation){
@@ -21,7 +21,7 @@ export function googleApi(token,progress=()=>{}){
 export async function listAll(api,path,key,options={}){let page='',out=[];do{const r=await api(path+(path.includes('?')?'&':'?')+(page?'pageToken='+encodeURIComponent(page):''),options);out.push(...(r[key]||[]));page=r.nextPageToken||''}while(page);return out}
 export async function choices(api){
  const accounts=await listAll(api,'accountSummaries','accountSummaries',{base:ADMIN});const properties=accounts.flatMap(a=>(a.propertySummaries||[]).map(p=>({...p,accountName:a.displayName})))
- const gtmAccounts=await listAll(api,'accounts','account');const containers=[];for(const a of gtmAccounts){const rows=await listAll(api,a.path+'/containers','container');containers.push(...rows.filter(c=>c.usageContext?.includes('web')).map(c=>({...c,accountName:a.name})))}return {properties,containers}
+ const gtmAccounts=await listAll(api,'accounts','account');const containers=[];for(const a of gtmAccounts){const rows=await listAll(api,a.path+'/containers','container');containers.push(...rows.filter(c=>c.usageContext?.includes('web')).map(c=>({...c,accountName:a.name})))}return {properties,containers,accounts,gtmAccounts}
 }
 export async function streams(api,property){if(!/^properties\/\d+$/.test(property))throw new Error('Propertyを選択してください。');return (await listAll(api,property+'/dataStreams','dataStreams',{base:ADMIN})).filter(s=>s.webStreamData?.measurementId)}
 export async function prepare(api,{container,measurement,pageUrl,reservation,lpId},progress,onWorkspace){
@@ -65,4 +65,23 @@ export async function publish(api,plan){
 
 export async function verifyGa4(api,property,pageUrl){
  const url=new URL(pageUrl);return api(property+':runReport',{method:'POST',base:'https://analyticsdata.googleapis.com/v1beta/',body:{dateRanges:[{startDate:'7daysAgo',endDate:'yesterday'}],metrics:[{name:'sessions'},{name:'eventCount'}],dimensionFilter:{andGroup:{expressions:[{filter:{fieldName:'hostName',stringFilter:{matchType:'EXACT',value:url.hostname}}},{filter:{fieldName:'pagePath',stringFilter:{matchType:'EXACT',value:url.pathname}}}]}}}})
+}
+
+export async function ensureResources(api,{gaAccount,gtmAccount,lpId,name,pageUrl},progress=()=>{}){
+ if(!/^accounts\/\d+$/.test(gaAccount)||!/^accounts\/\d+$/.test(gtmAccount))throw new Error('GA4・GTMの作成先アカウントを選択してください。')
+ const url=new URL(pageUrl);if(url.protocol!=='https:')throw new Error('公開URLを確認してください。')
+ const displayName=(name.slice(0,65)+' ['+lpId+']').slice(0,100)
+ progress('既存のGA4プロパティを確認中…')
+ const props=await listAll(api,'properties?filter='+encodeURIComponent('parent:'+gaAccount),'properties',{base:ADMIN})
+ let property=props.find(p=>p.displayName===displayName)
+ if(!property){progress('GA4プロパティを作成中…');property=await api('properties',{method:'POST',base:ADMIN,body:{parent:gaAccount,displayName,timeZone:'Asia/Tokyo',currencyCode:'JPY'}})}
+ progress('ウェブデータストリームを確認中…')
+ const dataStreams=await streams(api,property.name)
+ let stream=dataStreams.find(s=>s.webStreamData.defaultUri===url.href)
+ if(!stream){progress('ウェブデータストリームを作成中…');stream=await api(property.name+'/dataStreams',{method:'POST',base:ADMIN,body:{type:'WEB_DATA_STREAM',displayName:(name+' WEB').slice(0,100),webStreamData:{defaultUri:url.href}}})}
+ progress('GTMコンテナを確認中…')
+ const containers=await listAll(api,gtmAccount+'/containers','container')
+ let container=containers.find(c=>c.name===displayName&&c.usageContext?.includes('web'))
+ if(!container){progress('GTMコンテナを作成中…');container=await api(gtmAccount+'/containers',{method:'POST',body:{name:displayName,usageContext:['web'],domainName:[url.hostname],notes:'AILP managed '+lpId}})}
+ return {property:property.name,measurement:stream.webStreamData.measurementId,container,stream}
 }
